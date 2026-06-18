@@ -6,14 +6,36 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		6C7E26652FE1B000000B7EFC /* HLsecp256k1 in Frameworks */ = {isa = PBXBuildFile; productRef = 6C7E26642FE1B000000B7EFC /* HLsecp256k1 */; };
+		6C7E27122FE22000000B7EFC /* WalletConnect in Frameworks */ = {isa = PBXBuildFile; productRef = 6C7E27112FE22000000B7EFC /* WalletConnect */; };
+		6C7E27132FE22000000B7EFC /* WalletConnect in Frameworks */ = {isa = PBXBuildFile; productRef = 6C7E27112FE22000000B7EFC /* WalletConnect */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6C7E27062FE20000000B7EFC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6C7E264A2FE1A820000B7EFC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6C7E26512FE1A820000B7EFC;
+			remoteInfo = Hyperliquid;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		6C7E26522FE1A820000B7EFC /* Hyperliquid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hyperliquid.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6C7E27002FE20000000B7EFC /* HyperliquidTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HyperliquidTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		6C7E26542FE1A820000B7EFC /* Hyperliquid */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Hyperliquid;
+			sourceTree = "<group>";
+		};
+		6C7E27012FE20000000B7EFC /* HyperliquidTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HyperliquidTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -23,6 +45,16 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6C7E26652FE1B000000B7EFC /* HLsecp256k1 in Frameworks */,
+				6C7E27122FE22000000B7EFC /* WalletConnect in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C7E27032FE20000000B7EFC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6C7E27132FE22000000B7EFC /* WalletConnect in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -33,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				6C7E26542FE1A820000B7EFC /* Hyperliquid */,
+				6C7E27012FE20000000B7EFC /* HyperliquidTests */,
 				6C7E26532FE1A820000B7EFC /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				6C7E26522FE1A820000B7EFC /* Hyperliquid.app */,
+				6C7E27002FE20000000B7EFC /* HyperliquidTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -65,10 +99,36 @@
 			);
 			name = Hyperliquid;
 			packageProductDependencies = (
+				6C7E26642FE1B000000B7EFC /* HLsecp256k1 */,
+				6C7E27112FE22000000B7EFC /* WalletConnect */,
 			);
 			productName = Hyperliquid;
 			productReference = 6C7E26522FE1A820000B7EFC /* Hyperliquid.app */;
 			productType = "com.apple.product-type.application";
+		};
+		6C7E27052FE20000000B7EFC /* HyperliquidTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6C7E27082FE20000000B7EFC /* Build configuration list for PBXNativeTarget "HyperliquidTests" */;
+			buildPhases = (
+				6C7E27022FE20000000B7EFC /* Sources */,
+				6C7E27032FE20000000B7EFC /* Frameworks */,
+				6C7E27042FE20000000B7EFC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6C7E27072FE20000000B7EFC /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				6C7E27012FE20000000B7EFC /* HyperliquidTests */,
+			);
+			name = HyperliquidTests;
+			packageProductDependencies = (
+				6C7E27112FE22000000B7EFC /* WalletConnect */,
+			);
+			productName = HyperliquidTests;
+			productReference = 6C7E27002FE20000000B7EFC /* HyperliquidTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -83,6 +143,10 @@
 					6C7E26512FE1A820000B7EFC = {
 						CreatedOnToolsVersion = 26.5;
 					};
+					6C7E27052FE20000000B7EFC = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = 6C7E26512FE1A820000B7EFC;
+					};
 				};
 			};
 			buildConfigurationList = 6C7E264D2FE1A820000B7EFC /* Build configuration list for PBXProject "Hyperliquid" */;
@@ -94,18 +158,30 @@
 			);
 			mainGroup = 6C7E26492FE1A820000B7EFC;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6C7E26632FE1B000000B7EFC /* XCLocalSwiftPackageReference "ThirdParty/HLsecp256k1" */,
+				6C7E27102FE22000000B7EFC /* XCRemoteSwiftPackageReference "reown-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 6C7E26532FE1A820000B7EFC /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				6C7E26512FE1A820000B7EFC /* Hyperliquid */,
+				6C7E27052FE20000000B7EFC /* HyperliquidTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		6C7E26502FE1A820000B7EFC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C7E27042FE20000000B7EFC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +198,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6C7E27022FE20000000B7EFC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6C7E27072FE20000000B7EFC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6C7E26512FE1A820000B7EFC /* Hyperliquid */;
+			targetProxy = 6C7E27062FE20000000B7EFC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		6C7E265B2FE1A821000B7EFC /* Debug */ = {
@@ -251,16 +342,23 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2UYA2Z7QQP;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 1;
+					DEVELOPMENT_TEAM = 2UYA2Z7QQP;
+					ENABLE_DEBUG_DYLIB = NO;
+					ENABLE_PREVIEWS = NO;
+					GENERATE_INFOPLIST_FILE = YES;
+					INFOPLIST_KEY_CFBundleDisplayName = Hyper;
+					INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+					INFOPLIST_KEY_HLWalletConnectProjectID = "$(HL_WALLETCONNECT_PROJECT_ID)";
+					INFOPLIST_KEY_NSFaceIDUsageDescription = "Hyper uses Face ID to confirm every signed trading action before sending it to Hyperliquid.";
+					INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				HL_WALLETCONNECT_PROJECT_ID = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -283,16 +381,23 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2UYA2Z7QQP;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 1;
+					DEVELOPMENT_TEAM = 2UYA2Z7QQP;
+					ENABLE_DEBUG_DYLIB = NO;
+					ENABLE_PREVIEWS = NO;
+					GENERATE_INFOPLIST_FILE = YES;
+					INFOPLIST_KEY_CFBundleDisplayName = Hyper;
+					INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+					INFOPLIST_KEY_HLWalletConnectProjectID = "$(HL_WALLETCONNECT_PROJECT_ID)";
+					INFOPLIST_KEY_NSFaceIDUsageDescription = "Hyper uses Face ID to confirm every signed trading action before sending it to Hyperliquid.";
+					INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				HL_WALLETCONNECT_PROJECT_ID = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -307,6 +412,58 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6C7E27092FE20000000B7EFC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2UYA2Z7QQP;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = QingTengSTUDIO.HyperliquidTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hyperliquid.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hyperliquid";
+			};
+			name = Debug;
+		};
+		6C7E270A2FE20000000B7EFC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2UYA2Z7QQP;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = QingTengSTUDIO.HyperliquidTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hyperliquid.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hyperliquid";
 			};
 			name = Release;
 		};
@@ -331,7 +488,47 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		6C7E27082FE20000000B7EFC /* Build configuration list for PBXNativeTarget "HyperliquidTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6C7E27092FE20000000B7EFC /* Debug */,
+				6C7E270A2FE20000000B7EFC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		6C7E26632FE1B000000B7EFC /* XCLocalSwiftPackageReference "ThirdParty/HLsecp256k1" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ThirdParty/HLsecp256k1;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6C7E27102FE22000000B7EFC /* XCRemoteSwiftPackageReference "reown-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/reown-com/reown-swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6C7E26642FE1B000000B7EFC /* HLsecp256k1 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6C7E26632FE1B000000B7EFC /* XCLocalSwiftPackageReference "ThirdParty/HLsecp256k1" */;
+			productName = HLsecp256k1;
+		};
+		6C7E27112FE22000000B7EFC /* WalletConnect */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6C7E27102FE22000000B7EFC /* XCRemoteSwiftPackageReference "reown-swift" */;
+			productName = WalletConnect;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 6C7E264A2FE1A820000B7EFC /* Project object */;
 }

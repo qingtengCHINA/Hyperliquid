@@ -1,0 +1,69 @@
+name: iOS CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "codex/**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: App and signing tests
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode and Simulator inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Run app unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          destination="$(
+            xcrun simctl list devices available | ruby -ne '
+              if $_ =~ /^\s+iPhone[^(]*\(([0-9A-Fa-f-]+)\)\s+\((Booted|Shutdown)\)/
+                puts "platform=iOS Simulator,id=#{$1}"
+                exit
+              end
+            '
+          )"
+
+          if [ -z "$destination" ]; then
+            echo "No available iPhone simulator found." >&2
+            exit 1
+          fi
+
+          echo "Using destination: $destination"
+
+          set +e
+          xcodebuild \
+            -project Hyperliquid.xcodeproj \
+            -scheme Hyperliquid \
+            -destination "$destination" \
+            test 2>&1 | tee xcodebuild-test.log
+          xcode_status=${PIPESTATUS[0]}
+          set -e
+
+          if grep -nE "warning:|error:" xcodebuild-test.log; then
+            echo "xcodebuild emitted warning/error diagnostics." >&2
+            exit 1
+          fi
+
+          exit "$xcode_status"
+
+      - name: Run secp256k1 package tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift test --package-path ThirdParty/HLsecp256k1
