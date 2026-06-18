@@ -409,7 +409,7 @@ mainnet 真实下单的 Trade 页。
 - [x] **重连快照恢复测试**:新增 service protocol 注入点和 mock WebSocket,覆盖 Markets、
       CoinDetail、Trade、Portfolio 收到 `connection/reconnected` 后重新拉 REST 快照并恢复
       `Live` 状态。
-- [ ] **仓库卫生**:已补 `.gitignore`;提交现有源码;确保 `ThirdParty/.build`(206M)不入库。
+- [x] **仓库卫生**:已补 `.gitignore`;源码已提交(221 files, 52.5k lines);`ThirdParty/HLsecp256k1/.build`(203M)未入库。
 
 ### M4 — 订单能力增强
 - [x] TP/SL 触发单基础版:按官方 Exchange endpoint 的 trigger order 结构编码
@@ -549,6 +549,13 @@ Progress:
 ## Changelog
 
 > Append newest at the top. One entry per meaningful change/plan.
+
+### 2026-06-19 — M3: repo hygiene — committed all source code
+- Committed the full project (221 files, 52,501 insertions) in a single commit on `main`.
+- `.gitignore` excludes `.build/`, `DerivedData/`, `xcuserdata/`, and SPM `Package.resolved` except the
+  Xcode project-shared one needed for WalletConnect dependency pinning.
+- Confirmed `ThirdParty/HLsecp256k1/.build` (203M) is not tracked and is correctly ignored.
+- This closes the M3 repo-hygiene milestone.
 
 ### 2026-06-18 — WS diagnostics: real connection readiness and failure events
 - Verified from this machine that both official WebSocket endpoints complete the handshake:

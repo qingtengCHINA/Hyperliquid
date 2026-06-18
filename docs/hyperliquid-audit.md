@@ -210,3 +210,10 @@ Manual/live QA still required:
 4. Continue removing, disabling, or wiring no-op controls. The first cleanup removed globe buttons, fake chart tools, fake account sort/tabs, empty portfolio funding buttons, and the placeholder Vaults entry point.
 5. Validate weak-network reconnect behavior on device for Markets, Trade book, CoinDetail, and Portfolio.
 6. Implement spot and HIP-3 only after separate models and asset ID encoding are added.
+
+## Repo Hygiene
+
+- All source code committed to `main` on 2026-06-19 (221 files, 52,501 insertions).
+- `.gitignore` excludes `.build/`, `DerivedData/`, `xcuserdata/`, and SPM `Package.resolved`
+  (except the Xcode project-shared one for WalletConnect dependency pinning).
+- `ThirdParty/HLsecp256k1/.build` (203M build artifacts) is confirmed untracked.
