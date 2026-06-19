@@ -110,7 +110,6 @@ struct PortfolioView: View {
     }
 
     private var canCancelOrders: Bool {
-        guard environment == .testnet else { return false }
         if case .agentReady = wallet.state { return true }
         return false
     }

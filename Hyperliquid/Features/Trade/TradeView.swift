@@ -240,7 +240,7 @@ struct TradeView: View {
     }
 
     private var submitTitle: String {
-        if environment != .testnet { return "仅测试网可交易" }
+        if environment == .testnet { return viewModel.side == .buy ? "买入 / 做多" : "卖出 / 做空" }
         if case .agentReady = wallet.state {
             switch viewModel.orderKind {
             case .takeProfit: return "提交止盈"
@@ -511,7 +511,6 @@ private struct TradeTicketPane: View {
 
     private var leverageInlineReason: String? {
         guard case .agentReady = walletState else { return nil }
-        guard environment == .testnet else { return nil }
         return viewModel.leverageValidationIssue
     }
 
@@ -578,7 +577,6 @@ private struct TradeTicketPane: View {
 
     private var isolatedMarginInlineReason: String? {
         guard case .agentReady = walletState else { return nil }
-        guard environment == .testnet else { return nil }
         return viewModel.isolatedMarginValidationIssue
     }
 

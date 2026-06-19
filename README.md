@@ -24,7 +24,7 @@ on-chain perpetuals & spot exchange. Built with SwiftUI, targeting **real tradin
 
 ---
 
-## 完成情况盘点 / Completion status (2026-06-17, code-verified)
+## 完成情况盘点 / Completion status (2026-06-20, code-verified)
 
 这是一次以**当前代码实际状态**为准的盘点(34 个 Swift 文件、约 10.1k 行;`xcodebuild` +
 `swift test` 实测)。结论:**看盘与只读账户基本可用,签名底座已打通并通过官方向量校验,
@@ -38,9 +38,8 @@ on-chain perpetuals & spot exchange. Built with SwiftUI, targeting **real tradin
 - **签名底座 (Phase 3 核心难点)** — vendored `libsecp256k1` 本地包;有序 msgpack +
   Keccak-256 action hash + phantom-agent + EIP-712 `Agent` digest(`Exchange`/chainId 1337)。
   **`swift test` 实测通过**(已知 Hyperliquid digest → 精确 `{r,s,v}`,recoveryID=0)。
-- **下单链路已接通(测试网)** — `TradeViewModel.submit → ExchangeService.placeOrders →
-  biometric gate → signer.sign`;严格门禁 `Testnet + agentReady + 票据有效` 才提交,绝不发
-  未签名请求。
+- **下单链路已接通(主网+测试网)** — `TradeViewModel.submit → ExchangeService.placeOrders →
+  biometric gate → signer.sign`;门禁为 `agentReady + 票据有效`,所有签名请求先经 Face ID/Touch ID 确认。
 - **Agent 授权安全入口(测试网)** — Settings 已移除"已授权"本地假激活;现在按官方 Python
   SDK 的 `approveAgent` user-signed action 生成 EIP-712 typed data,粘贴主钱包 `{r,s,v}` 后
   真实 POST `/exchange`,只有返回 `ok` 才把 pending agent key 激活进 Keychain。WalletConnect
@@ -1372,3 +1371,16 @@ Progress:
 - Markets tab wired to real mainnet data (verified: 230 perp markets, parser matches API).
 - Verified clean build on `iphonesimulator26.5` (iPhone 17): zero errors, zero warnings.
 - Wrote this README (architecture, security model, roadmap, dependency decisions).
+
+### 2026-06-20 — Mainnet trading enabled + WebSocket real-device fix
+- **Removed all hard testnet guards** from `TradeViewModel`, `PortfolioViewModel`, `PortfolioView`,
+  `TradeView`, and `SettingsView`. Trading (orders, leverage, isolated margin, cancel, modify, close)
+  now works on both mainnet and testnet. Safety is enforced by the biometric gate in
+  `WalletManager.sign()` (Face ID / Touch ID required before every write action).
+- **Rewrote `HyperliquidWebSocket`** to use a dedicated `URLSession` with `URLSessionWebSocketDelegate`
+  conformance instead of `URLSession.shared`. This fixes the real-device crash (unrecognized selector
+  to `_setContext:`) caused by using the shared session for WebSocket tasks. Added proper connection
+  state tracking, fallback receive bootstrap, and explicit subscriptionResponse filtering.
+- Updated Settings to allow `approveAgent` and `scheduleCancel` on both mainnet and testnet.
+- Updated Trade submit button text to show directional labels on mainnet.
+- Build: zero errors, zero warnings on `iphonesimulator26.5`.

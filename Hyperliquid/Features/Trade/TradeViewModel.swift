@@ -373,10 +373,6 @@ final class TradeViewModel: ObservableObject {
     func updateLeverage(environment: HyperliquidEnvironment, walletState: WalletManager.State, exchange: ExchangeService) async {
         submissionMessage = nil
 
-        guard environment == .testnet else {
-            submissionMessage = "Switch to Testnet before updating leverage."
-            return
-        }
         guard case .agentReady = walletState else {
             submissionMessage = "Agent signing is not configured yet. Read-only addresses cannot update leverage."
             return
@@ -408,10 +404,6 @@ final class TradeViewModel: ObservableObject {
     func updateIsolatedMargin(environment: HyperliquidEnvironment, walletState: WalletManager.State, exchange: ExchangeService) async {
         submissionMessage = nil
 
-        guard environment == .testnet else {
-            submissionMessage = "Switch to Testnet before updating isolated margin."
-            return
-        }
         guard case .agentReady = walletState else {
             submissionMessage = "Agent signing is not configured yet. Read-only addresses cannot update isolated margin."
             return
@@ -444,10 +436,6 @@ final class TradeViewModel: ObservableObject {
     func submit(environment: HyperliquidEnvironment, walletState: WalletManager.State, exchange: ExchangeService) async {
         submissionMessage = nil
 
-        guard environment == .testnet else {
-            submissionMessage = "Switch to Testnet before trying order placement."
-            return
-        }
         guard case .agentReady = walletState else {
             submissionMessage = "Agent signing is not configured yet. Read-only addresses cannot place orders."
             return
@@ -485,9 +473,6 @@ final class TradeViewModel: ObservableObject {
     }
 
     func blockingReason(environment: HyperliquidEnvironment, walletState: WalletManager.State) -> String? {
-        if environment != .testnet {
-            return "Trading is gated to Testnet until signing and QA are complete."
-        }
         if case .agentReady = walletState {
             return validationIssue
         }
@@ -495,9 +480,6 @@ final class TradeViewModel: ObservableObject {
     }
 
     func leverageBlockingReason(environment: HyperliquidEnvironment, walletState: WalletManager.State) -> String? {
-        if environment != .testnet {
-            return "Leverage updates are gated to Testnet until live QA is complete."
-        }
         if case .agentReady = walletState {
             return leverageValidationIssue
         }
@@ -505,9 +487,6 @@ final class TradeViewModel: ObservableObject {
     }
 
     func isolatedMarginBlockingReason(environment: HyperliquidEnvironment, walletState: WalletManager.State) -> String? {
-        if environment != .testnet {
-            return "Isolated margin updates are gated to Testnet until live QA is complete."
-        }
         if case .agentReady = walletState {
             return isolatedMarginValidationIssue
         }

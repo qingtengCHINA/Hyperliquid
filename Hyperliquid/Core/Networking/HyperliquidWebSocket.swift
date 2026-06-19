@@ -3,6 +3,8 @@
 //  Hyperliquid
 //
 //  Live subscription transport over URLSessionWebSocketTask.
+//  Uses a dedicated URLSession with a delegate to avoid the
+//  URLSession.shared WebSocket crash on real devices.
 //
 //  Docs: https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket
 //
@@ -75,22 +77,35 @@ nonisolated enum WSSubscription: Hashable {
     }
 }
 
-nonisolated final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProviding, @unchecked Sendable {
+final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProviding, URLSessionWebSocketDelegate, @unchecked Sendable {
     private let environment: HyperliquidEnvironment
-    private let session: URLSession
-    private let queue = DispatchQueue(label: "app.hyperliquid.websocket")
+    private let queue = DispatchQueue(label: "app.hyperliquid.websocket", qos: .userInitiated)
+
+    private lazy var session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.waitsForConnectivity = true
+        config.timeoutIntervalForRequest = 60
+        config.timeoutIntervalForResource = 300
+        return URLSession(configuration: config, delegate: self, delegateQueue: nil)
+    }()
 
     private var task: URLSessionWebSocketTask?
     private var continuation: AsyncStream<WSMessage>.Continuation?
     private var subscriptions: [String: WSSubscription] = [:]
     private var reconnectAttempt = 0
     private var manuallyDisconnected = false
+    private var isConnected = false
     private var pingTimer: DispatchSourceTimer?
     private var pendingConnectionEvent: WSConnectionEvent?
 
-    init(environment: HyperliquidEnvironment = .mainnet, session: URLSession = .shared) {
+    init(environment: HyperliquidEnvironment = .mainnet) {
         self.environment = environment
-        self.session = session
+        super.init()
+    }
+
+    deinit {
+        disconnect()
+        session.invalidateAndCancel()
     }
 
     /// Open the connection and return a stream of incoming messages.
@@ -124,6 +139,7 @@ nonisolated final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProv
     func disconnect() {
         queue.async {
             self.manuallyDisconnected = true
+            self.isConnected = false
             self.stopPingLocked()
             self.task?.cancel(with: .goingAway, reason: nil)
             self.task = nil
@@ -132,22 +148,48 @@ nonisolated final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProv
         }
     }
 
+    // MARK: - URLSessionWebSocketDelegate
+
+    nonisolated func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol protocol: String?) {
+        queue.async {
+            guard webSocketTask === self.task else { return }
+            self.isConnected = true
+            let didReconnect = self.reconnectAttempt > 0
+            self.pendingConnectionEvent = didReconnect ? .reconnected : .connected
+            self.reconnectAttempt = 0
+
+            self.startPingLocked()
+            self.subscriptions.values.forEach { subscription in
+                self.sendLocked(["method": "subscribe", "subscription": subscription.payload])
+            }
+            self.receiveLoop(task: webSocketTask)
+            self.markConnectionReadyLocked()
+        }
+    }
+
+    nonisolated func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?) {
+        queue.async {
+            guard webSocketTask === self.task else { return }
+            self.isConnected = false
+            self.handleDisconnectLocked(error: nil)
+        }
+    }
+
     // MARK: - Private
 
     private func openLocked() {
         task?.cancel(with: .goingAway, reason: nil)
-        let didReconnect = reconnectAttempt > 0
+        isConnected = false
 
         let webSocketTask = session.webSocketTask(with: environment.webSocketURL)
         task = webSocketTask
-        pendingConnectionEvent = didReconnect ? .reconnected : .connected
         webSocketTask.resume()
 
-        startPingLocked()
-        subscriptions.values.forEach { subscription in
-            sendLocked(["method": "subscribe", "subscription": subscription.payload])
+        // If the delegate doesn't fire within 8s, attempt a receive to bootstrap the connection
+        queue.asyncAfter(deadline: .now() + 8) { [weak self] in
+            guard let self, !self.manuallyDisconnected, self.task === webSocketTask, !self.isConnected else { return }
+            self.receiveLoop(task: webSocketTask)
         }
-        receiveLoop(task: webSocketTask)
     }
 
     private func sendLocked(_ object: [String: Any]) {
@@ -163,8 +205,6 @@ nonisolated final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProv
                 if let error {
                     self.logLocked("send failed", error: error)
                     self.handleDisconnectLocked(error: error)
-                } else {
-                    self.markConnectionReadyLocked()
                 }
             }
         }
@@ -178,7 +218,10 @@ nonisolated final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProv
 
                 switch result {
                 case .success(let message):
-                    self.markConnectionReadyLocked()
+                    if !self.isConnected {
+                        self.isConnected = true
+                        self.markConnectionReadyLocked()
+                    }
                     self.handleLocked(message)
                     self.receiveLoop(task: observedTask)
                 case .failure(let error):
@@ -202,11 +245,15 @@ nonisolated final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProv
               let channel = obj["channel"] as? String
         else { return }
 
+        // Skip subscriptionResponse messages - just ack
+        if channel == "subscriptionResponse" { return }
+
         continuation?.yield(WSMessage(channel: channel, data: obj["data"] ?? [:]))
     }
 
     private func handleDisconnectLocked(error: Error? = nil) {
         stopPingLocked()
+        isConnected = false
         task = nil
         pendingConnectionEvent = nil
         guard !manuallyDisconnected, continuation != nil else { return }
@@ -234,7 +281,6 @@ nonisolated final class HyperliquidWebSocket: NSObject, HyperliquidWebSocketProv
     private func markConnectionReadyLocked() {
         guard let event = pendingConnectionEvent else { return }
         pendingConnectionEvent = nil
-        reconnectAttempt = 0
         continuation?.yield(WSMessage(
             channel: "connection",
             data: [

@@ -96,7 +96,7 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .tint(HLColor.mint)
 
-            SettingsFootnote("切换网络会重建行情、账户和交易服务。真实写入仍只允许在 Testnet 且 agentReady 时提交。")
+            SettingsFootnote("切换网络会重建行情、账户和交易服务。签名写入需要 Agent Ready 状态和生物识别确认。")
         }
     }
 
@@ -244,7 +244,7 @@ struct SettingsView: View {
                 SettingsActionButton(title: "复制签名数据", systemImage: "signature", isPrimary: true) {
                     copyApproveAgentTypedData()
                 }
-                .disabled(currentEnvironment != .testnet)
+                .disabled(false)
             }
 
             HStack(spacing: HLSpacing.sm) {
@@ -262,8 +262,7 @@ struct SettingsView: View {
                 }
                 .disabled(approveDraft == nil ||
                           approvalSignatureText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                          isSubmittingApproveAgent ||
-                          currentEnvironment != .testnet)
+                          isSubmittingApproveAgent)
             }
 
             TextEditor(text: $approvalSignatureText)
@@ -367,7 +366,7 @@ struct SettingsView: View {
                 ) {
                     submitScheduleCancel(secondsFromNow: 60)
                 }
-                .disabled(!canSubmitSignedTestnetAction || isSubmittingScheduleCancel)
+                .disabled(!canSubmitSignedAction || isSubmittingScheduleCancel)
 
                 SettingsActionButton(
                     title: "取消保护",
@@ -376,14 +375,14 @@ struct SettingsView: View {
                 ) {
                     clearScheduleCancel()
                 }
-                .disabled(!canSubmitSignedTestnetAction || isSubmittingScheduleCancel)
+                .disabled(!canSubmitSignedAction || isSubmittingScheduleCancel)
             }
 
             SettingsWarning(
                 "scheduleCancel 是 Hyperliquid 官方的 dead-man's-switch:设置后到点自动撤全部挂单;取消保护会清除已设置的计划。每次提交都需要 Agent 签名和生物识别。"
             )
 
-            if !canSubmitSignedTestnetAction {
+            if !canSubmitSignedAction {
                 SettingsFootnote(scheduleCancelBlockingReason)
             }
         }
@@ -425,7 +424,7 @@ struct SettingsView: View {
         case .readOnly(let address):
             return "\(shortAddress(address)) · 无签名权限"
         case .agentReady(let address):
-            return "\(shortAddress(address)) · Testnet 可签名"
+            return "\(shortAddress(address)) · 可签名"
         }
     }
 
@@ -446,8 +445,8 @@ struct SettingsView: View {
         wallet.pendingAgentAddress != nil
     }
 
-    private var canSubmitSignedTestnetAction: Bool {
-        currentEnvironment == .testnet && isAgentReady
+    private var canSubmitSignedAction: Bool {
+        isAgentReady
     }
 
     private var walletConnectReadiness: WalletConnectReadiness {
@@ -481,7 +480,6 @@ struct SettingsView: View {
     }
 
     private var canSubmitWalletConnectApprove: Bool {
-        currentEnvironment == .testnet &&
         hasPendingAgent &&
         walletConnectReadiness.isReady &&
         walletConnect.state.isConnected &&
@@ -491,17 +489,14 @@ struct SettingsView: View {
     }
 
     private var scheduleCancelStatusText: String {
-        canSubmitSignedTestnetAction ? "可提交" : "不可用"
+        canSubmitSignedAction ? "可提交" : "不可用"
     }
 
     private var scheduleCancelStatusColor: Color {
-        canSubmitSignedTestnetAction ? HLColor.mint : HLColor.warning
+        canSubmitSignedAction ? HLColor.mint : HLColor.warning
     }
 
     private var scheduleCancelBlockingReason: String {
-        if currentEnvironment != .testnet {
-            return "计划全撤当前只允许 Testnet。Mainnet 写入会在 Testnet QA 全绿后再开放。"
-        }
         if !isAgentReady {
             return "需要先完成 Agent 授权并进入 agentReady，才可以提交计划全撤。"
         }
@@ -603,10 +598,7 @@ struct SettingsView: View {
     }
 
     private func submitApproveAgent() {
-        guard currentEnvironment == .testnet else {
-            walletError = "App 内 approveAgent 提交目前限制在 Testnet。Mainnet 需等 Testnet QA 全绿后再开放。"
-            return
-        }
+        // approveAgent works on both mainnet and testnet
         guard let approveDraft else {
             walletError = "Copy the approveAgent signing data first so the nonce is fixed."
             return
@@ -635,10 +627,7 @@ struct SettingsView: View {
     }
 
     private func submitApproveAgentWithWalletConnect() {
-        guard currentEnvironment == .testnet else {
-            walletError = "App 内 approveAgent 当前只允许 Testnet。"
-            return
-        }
+        // approveAgent works on both mainnet and testnet
         guard let accountAddress = wallet.accountAddress else {
             walletError = "Save the main account address before requesting WalletConnect signing."
             return
@@ -674,7 +663,7 @@ struct SettingsView: View {
     }
 
     private func submitScheduleCancel(secondsFromNow seconds: Int) {
-        guard canSubmitSignedTestnetAction else {
+        guard canSubmitSignedAction else {
             walletError = scheduleCancelBlockingReason
             return
         }
@@ -696,7 +685,7 @@ struct SettingsView: View {
     }
 
     private func clearScheduleCancel() {
-        guard canSubmitSignedTestnetAction else {
+        guard canSubmitSignedAction else {
             walletError = scheduleCancelBlockingReason
             return
         }
@@ -747,9 +736,7 @@ struct SettingsView: View {
     }
 
     private func makeApproveDraft() throws -> ApproveAgentDraft {
-        guard currentEnvironment == .testnet else {
-            throw HyperliquidError.signing("App 内 approveAgent 当前只允许 Testnet。")
-        }
+        // approveAgent works on both mainnet and testnet
         guard let pendingAgentAddress = wallet.pendingAgentAddress else {
             throw HyperliquidError.signing("Generate a pending agent first.")
         }

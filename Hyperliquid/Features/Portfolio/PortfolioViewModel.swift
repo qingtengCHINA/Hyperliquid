@@ -74,10 +74,6 @@ final class PortfolioViewModel: ObservableObject {
     ) async {
         cancelMessage = nil
 
-        guard environment == .testnet else {
-            cancelMessage = "撤单写入仍限制在 Testnet。"
-            return
-        }
         guard case .agentReady = walletState else {
             cancelMessage = "Agent wallet signing is not ready; cannot cancel orders."
             return
@@ -117,10 +113,6 @@ final class PortfolioViewModel: ObservableObject {
     ) async -> Bool {
         modifyMessage = nil
 
-        guard environment == .testnet else {
-            modifyMessage = "改单写入仍限制在 Testnet。"
-            return false
-        }
         guard case .agentReady = walletState else {
             modifyMessage = "Agent wallet signing is not ready; cannot modify orders."
             return false
@@ -183,10 +175,6 @@ final class PortfolioViewModel: ObservableObject {
     ) async {
         closePositionMessage = nil
 
-        guard environment == .testnet else {
-            closePositionMessage = "平仓写入仍限制在 Testnet。"
-            return
-        }
         guard case .agentReady = walletState else {
             closePositionMessage = "Agent wallet signing is not ready; cannot close positions."
             return
