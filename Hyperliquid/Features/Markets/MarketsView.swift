@@ -242,6 +242,7 @@ private struct MarketSelectorRow: View {
         HStack(alignment: .center, spacing: HLSpacing.sm) {
             Button(action: toggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
+                    .accessibilityLabel(isFavorite ? "Remove favorite" : "Add favorite")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(isFavorite ? Color(hex: 0xFFD166) : HLColor.textSecondary)
                     .frame(width: 28, height: 44)
@@ -308,6 +309,8 @@ private struct MarketSelectorRow: View {
                 .frame(height: 1)
         }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(market.pairName), price \(priceText), \(changeText)")
     }
 
     private var priceText: String {
