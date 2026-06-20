@@ -10,7 +10,7 @@
 import SwiftUI
 
 struct CoinDetailView: View {
-    @EnvironmentObject private var wallet: WalletManager
+    
     @StateObject private var viewModel: CoinDetailViewModel
     @State private var selectedPanel: DetailPanelTab = .chart
     @State private var marketPickerPresented = false
@@ -46,7 +46,7 @@ struct CoinDetailView: View {
         case .idle, .loading:
             ScrollView {
                 VStack(spacing: 0) {
-                    DetailTopChrome(environment: environment, walletState: wallet.state)
+                    DetailTopChrome(environment: environment)
                     DetailMarketStripSkeleton()
                     DetailPrimaryTabs(selection: $selectedPanel)
                     DetailIntervalToolbar(
@@ -61,7 +61,7 @@ struct CoinDetailView: View {
         case .loaded(let data):
             ScrollView {
                 VStack(spacing: 0) {
-                    DetailTopChrome(environment: environment, walletState: wallet.state)
+                    DetailTopChrome(environment: environment)
                     DetailMarketStrip(data: data, openMarketPicker: { marketPickerPresented = true })
                     DetailPrimaryTabs(selection: $selectedPanel)
                     panelContent(data: data)
@@ -71,7 +71,7 @@ struct CoinDetailView: View {
 
         case .failed(let message):
             VStack(spacing: 0) {
-                DetailTopChrome(environment: environment, walletState: wallet.state)
+                DetailTopChrome(environment: environment)
                 HLErrorState(message: message) {
                     Task { await viewModel.load() }
                 }
@@ -279,7 +279,6 @@ private struct MarketPickerRow: View {
 private struct DetailTopChrome: View {
     @Environment(\.appChromeActions) private var chromeActions
     let environment: HyperliquidEnvironment
-    let walletState: WalletManager.State
 
     var body: some View {
         HStack(spacing: 12) {
@@ -291,7 +290,7 @@ private struct DetailTopChrome: View {
 
             Spacer()
 
-            NetworkStatusMenu(environment: environment, walletState: walletState)
+            NetworkStatusMenu(environment: environment, walletState: .locked)
 
             DetailIconButton(systemImage: "gearshape", action: chromeActions.openSettings)
         }
