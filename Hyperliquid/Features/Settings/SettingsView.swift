@@ -2,7 +2,7 @@
 //  SettingsView.swift
 //  Hyperliquid
 //
-//  Hyperliquid-style account/security settings. This sheet owns network
+//  HyperExchange-style account/security settings. This sheet owns network
 //  selection, read-only account context, and approved agent key import.
 //
 
@@ -394,7 +394,7 @@ struct SettingsView: View {
 
             Link(destination: URL(string: "https://hyperliquid.gitbook.io/hyperliquid-docs")!) {
                 HStack {
-                    Label("Hyperliquid Docs", systemImage: "doc.text")
+                    Label("HyperExchange Docs", systemImage: "doc.text")
                     Spacer()
                     Image(systemName: "arrow.up.right")
                 }

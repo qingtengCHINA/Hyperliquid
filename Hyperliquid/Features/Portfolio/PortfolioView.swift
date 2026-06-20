@@ -168,7 +168,7 @@ private struct AccountTopChrome: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 32, height: 32)
-                .accessibilityLabel("Hyperliquid")
+                .accessibilityLabel("HyperExchange")
 
             Spacer()
 
