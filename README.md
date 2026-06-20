@@ -1,8 +1,10 @@
-# Hyperliquid iOS
+# HyperExchange
 
-A native iOS client for [Hyperliquid](https://app.hyperliquid.xyz/trade) — a high-performance
-on-chain perpetuals & spot exchange. Built with SwiftUI, targeting **real trading**
-(wallet signing, order placement, position management) on top of Hyperliquid's public APIs.
+A **virtual trading learning platform** for beginners. Built with SwiftUI, targeting
+zero-experience users who want to learn trading with virtual money against real market
+data from [Hyperliquid](https://app.hyperliquid.xyz/trade).
+
+> No real money. No wallet. No risk. Just learning.
 
 > **维护约定 / Maintenance rule:** 每次新的 plan、改动、更新都要更新本 README —
 > 见底部 [Changelog](#changelog)。This README is the source of truth for architecture,
