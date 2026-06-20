@@ -127,6 +127,7 @@ struct HLMetricRow: View {
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .contentTransition(.numericText())
         }
     }
 }
