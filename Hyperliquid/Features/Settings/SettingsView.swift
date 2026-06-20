@@ -31,6 +31,7 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("完成") { dismiss() }
+                        .accessibilityLabel("关闭设置")
                         .foregroundStyle(HLColor.mint)
                 }
             }

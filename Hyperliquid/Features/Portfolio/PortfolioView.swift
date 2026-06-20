@@ -46,6 +46,7 @@ struct PortfolioView: View {
                 Text(engine.portfolio.currentBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
                     .font(.system(size: 20, weight: .semibold, design: .monospaced))
                     .foregroundStyle(HLColor.mint)
+                    .contentTransition(.numericText())
             }
         }
         .padding(.horizontal, HLSpacing.md)
