@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HyperExchange - 零基础虚拟交易学习平台</title>
+    <meta name="description" content="HyperExchange 是面向零投资基础人士的虚拟交易学习工具。跟随真实市场行情，模拟合约、现货、股票交易，零风险学习投资。">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mint: #97FCE4;
+            --mint-dim: #1fd6a3;
+            --bg: #0A1413;
+            --surface: #0E1A18;
+            --elevated: #14211F;
+            --text: #F2F7F6;
+            --text-2: #8FA3A0;
+            --text-3: #5E706D;
+            --border: #1E2D2A;
+            --up: #2EBD85;
+            --down: #F6465D;
+            --gold: #F59E0B;
+            --purple: #8B5CF6;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'DM Sans', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, h4 { font-family: 'Nunito', sans-serif; }
+        
+        /* Nav */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: rgba(10,20,19,0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .nav-logo { font-family: 'Nunito'; font-size: 22px; font-weight: 900; color: var(--mint); text-decoration: none; }
+        .nav-logo span { color: var(--text); }
+        .nav-cta {
+            background: var(--mint); color: var(--bg);
+            border: none; border-radius: 8px;
+            padding: 10px 24px; font-size: 15px; font-weight: 700;
+            cursor: pointer; transition: opacity 0.2s;
+        }
+        .nav-cta:hover { opacity: 0.85; }
+        
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center;
+            padding: 120px 24px 80px;
+            background: radial-gradient(ellipse at 50% 30%, rgba(151,252,228,0.06) 0%, transparent 70%);
+        }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 999px; padding: 8px 20px;
+            font-size: 14px; color: var(--text-2);
+            margin-bottom: 32px;
+        }
+        .hero-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); }
+        .hero h1 {
+            font-size: clamp(36px, 6vw, 64px);
+            font-weight: 900;
+            line-height: 1.15;
+            margin-bottom: 24px;
+            max-width: 720px;
+        }
+        .hero h1 .highlight { color: var(--mint); }
+        .hero p {
+            font-size: clamp(16px, 2.2vw, 20px);
+            color: var(--text-2);
+            max-width: 540px;
+            margin-bottom: 40px;
+        }
+        .hero-cta {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: var(--mint); color: var(--bg);
+            border: none; border-radius: 12px;
+            padding: 16px 36px; font-size: 18px; font-weight: 800;
+            font-family: 'Nunito';
+            cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 0 40px rgba(151,252,228,0.25);
+        }
+        .hero-cta:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(151,252,228,0.35); }
+        
+        /* Stats */
+        .stats {
+            display: flex; gap: 48px; justify-content: center;
+            margin-top: 64px; flex-wrap: wrap;
+        }
+        .stat { text-align: center; }
+        .stat .num { font-family: 'Nunito'; font-size: 36px; font-weight: 900; color: var(--mint); }
+        .stat .label { font-size: 14px; color: var(--text-3); margin-top: 4px; }
+        
+        /* Features */
+        .features {
+            padding: 120px 24px;
+            max-width: 1100px; margin: 0 auto;
+        }
+        .features h2 {
+            font-size: clamp(28px, 4vw, 42px);
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 64px;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+        .feature-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px 28px;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .feature-card:hover {
+            border-color: var(--mint-dim);
+            transform: translateY(-4px);
+        }
+        .feature-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .fi-green { background: rgba(46,189,133,0.15); color: var(--up); }
+        .fi-gold { background: rgba(245,158,11,0.15); color: var(--gold); }
+        .fi-purple { background: rgba(139,92,246,0.15); color: var(--purple); }
+        .fi-mint { background: rgba(151,252,228,0.15); color: var(--mint); }
+        .feature-card h3 { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+        .feature-card p { font-size: 15px; color: var(--text-2); line-height: 1.6; }
+        
+        /* How it works */
+        .how {
+            padding: 120px 24px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .how-inner { max-width: 800px; margin: 0 auto; }
+        .how h2 { font-size: clamp(28px, 4vw, 42px); font-weight: 900; text-align: center; margin-bottom: 64px; }
+        .steps { display: flex; flex-direction: column; gap: 48px; }
+        .step { display: flex; gap: 24px; align-items: flex-start; }
+        .step-num {
+            flex-shrink: 0;
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: rgba(151,252,228,0.1);
+            border: 2px solid var(--mint);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Nunito'; font-size: 20px; font-weight: 900; color: var(--mint);
+        }
+        .step h3 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+        .step p { font-size: 15px; color: var(--text-2); }
+        
+        /* FAQ */
+        .faq {
+            padding: 120px 24px;
+            max-width: 720px; margin: 0 auto;
+        }
+        .faq h2 { font-size: clamp(28px, 4vw, 42px); font-weight: 900; text-align: center; margin-bottom: 64px; }
+        .faq-item {
+            border-bottom: 1px solid var(--border);
+            padding: 24px 0;
+        }
+        .faq-item summary {
+            font-size: 17px; font-weight: 700;
+            cursor: pointer;
+            list-style: none;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .faq-item summary::after { content: '+'; font-size: 24px; color: var(--mint); }
+        .faq-item[open] summary::after { content: '-'; }
+        .faq-item p { margin-top: 16px; font-size: 15px; color: var(--text-2); line-height: 1.7; }
+        
+        /* CTA */
+        .cta {
+            padding: 120px 24px;
+            text-align: center;
+            background: radial-gradient(ellipse at 50% 80%, rgba(151,252,228,0.06) 0%, transparent 70%);
+        }
+        .cta h2 { font-size: clamp(28px, 4vw, 42px); font-weight: 900; margin-bottom: 16px; }
+        .cta p { font-size: 18px; color: var(--text-2); margin-bottom: 40px; }
+        
+        /* Footer */
+        footer {
+            padding: 48px 24px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            font-size: 14px; color: var(--text-3);
+        }
+        footer a { color: var(--mint); text-decoration: none; }
+        
+        /* Responsive */
+        @media (max-width: 640px) {
+            .stats { gap: 24px; }
+            .stat .num { font-size: 28px; }
+            nav { padding: 0 16px; }
+            .hero { padding: 100px 16px 60px; }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="#" class="nav-logo">Hyper<span>Exchange</span></a>
+        <button class="nav-cta" onclick="document.getElementById('download').scrollIntoView()">下载 App</button>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-badge"><span class="dot"></span> 实时市场数据，零风险学习</div>
+        <h1>用虚拟资金<span class="highlight">学会真实交易</span></h1>
+        <p>HyperExchange 是面向零基础学习者的虚拟交易平台。跟随真实市场行情，模拟合约、现货、股票交易，在实战中掌握投资技能。</p>
+        <button class="hero-cta" id="download">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            免费下载 iOS App
+        </button>
+        <div class="stats">
+            <div class="stat"><div class="num">10,000+</div><div class="label">虚拟起始资金</div></div>
+            <div class="stat"><div class="num">500+</div><div class="label">可交易品种</div></div>
+            <div class="stat"><div class="num">实时</div><div class="label">市场行情数据</div></div>
+            <div class="stat"><div class="num">0 元</div><div class="label">完全免费</div></div>
+        </div>
+    </section>
+
+    <section class="features">
+        <h2>为什么选择 HyperExchange</h2>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon fi-green">📊</div>
+                <h3>真实市场数据</h3>
+                <p>所有行情数据来自 Hyperliquid 实时 API，价格、深度、成交与真实市场完全同步。</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon fi-gold">💰</div>
+                <h3>零风险学习</h3>
+                <p>使用虚拟资金交易，不涉及任何真实资金。犯错不要紧，这就是学习的过程。</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon fi-purple">📈</div>
+                <h3>全面的交易类型</h3>
+                <p>支持合约、现货、限价单、市价单、止盈止损，完整还原真实交易体验。</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon fi-mint">📉</div>
+                <h3>盈亏分析</h3>
+                <p>实时追踪持仓盈亏、胜率统计、交易历史，用数据驱动你的学习进步。</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon fi-green">🎯</div>
+                <h3>适合所有人</h3>
+                <p>无论你是学生、家长还是投资新手，都能在这里从零开始建立交易认知。</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon fi-gold">⚡</div>
+                <h3>原生体验</h3>
+                <p>iOS 原生 SwiftUI 构建，流畅丝滑。深色主题，长时间使用不疲劳。</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="how">
+        <div class="how-inner">
+            <h2>三步开始学习</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-num">1</div>
+                    <div>
+                        <h3>下载并打开 App</h3>
+                        <p>免费下载 HyperExchange，打开即用，无需注册。系统自动为你准备好 $10,000 虚拟资金。</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">2</div>
+                    <div>
+                        <h3>浏览市场，选择品种</h3>
+                        <p>查看 BTC、ETH 等加密货币，或 SPY、AAPL 等股票的实时行情。选一个你感兴趣的品种。</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">3</div>
+                    <div>
+                        <h3>模拟下单，追踪盈亏</h3>
+                        <p>选择买入或卖出，设置价格和数量。你的虚拟持仓会实时更新盈亏，随时查看交易历史。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="faq">
+        <h2>常见问题</h2>
+        <details class="faq-item">
+            <summary>HyperExchange 是真实交易吗？</summary>
+            <p>不是。HyperExchange 是一个虚拟交易学习平台，所有交易都使用虚拟资金，不涉及任何真实资金。市场数据来自 Hyperliquid 的公开 API，与真实市场完全同步。</p>
+        </details>
+        <details class="faq-item">
+            <summary>需要付费吗？</summary>
+            <p>完全免费。没有隐藏费用、没有订阅、没有广告。我们希望每个人都能零门槛学习投资知识。</p>
+        </details>
+        <details class="faq-item">
+            <summary>适合什么年龄段？</summary>
+            <p>HyperExchange 适合所有对投资交易感兴趣的人。界面简洁直观，特别推荐给青少年和投资初学者作为入门学习工具。</p>
+        </details>
+        <details class="faq-item">
+            <summary>虚拟资金用完了怎么办？</summary>
+            <p>随时可以在设置中一键重置账户，恢复 $10,000 初始虚拟资金，清零所有交易记录，重新开始。</p>
+        </details>
+        <details class="faq-item">
+            <summary>支持哪些交易品种？</summary>
+            <p>支持 Hyperliquid 平台上的所有永续合约和现货交易对，包括 BTC、ETH、SOL 等主流加密货币，以及部分传统金融标的如 SPY、AAPL 等。</p>
+        </details>
+    </section>
+
+    <section class="cta" id="cta">
+        <h2>准备好开始学习了吗？</h2>
+        <p>零风险，零门槛，用虚拟资金掌握真实交易技能。</p>
+        <button class="hero-cta">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            免费下载 iOS App
+        </button>
+    </section>
+
+    <footer>
+        <p>HyperExchange &copy; 2026. 市场数据来源: <a href="https://hyperliquid.xyz" target="_blank">Hyperliquid</a>. 仅供教育学习，不构成投资建议。</p>
+    </footer>
+</body>
+</html>
