@@ -255,9 +255,9 @@ struct TradeView: View {
 
             // Order metrics
             VStack(spacing: HLSpacing.xs) {
-                metricRow(title: "虚拟余额", value: engine.portfolio.currentBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
-                metricRow(title: "预估价格", value: formatNum(viewModel.effectivePrice) ?? "--")
-                metricRow(title: "订单价值", value: formatNum(viewModel.notional).map { "$\($0)" } ?? "--")
+                HLMetricRow(title: "虚拟余额", value: engine.portfolio.currentBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
+                HLMetricRow(title: "预估价格", value: formatNum(viewModel.effectivePrice) ?? "--")
+                HLMetricRow(title: "订单价值", value: formatNum(viewModel.notional).map { "$\($0)" } ?? "--", valueColor: HLColor.textPrimary)
             }
             .padding(.vertical, HLSpacing.sm)
             .overlay(alignment: .top) {
@@ -342,13 +342,7 @@ struct TradeView: View {
         }
     }
 
-    private func metricRow(title: String, value: String) -> some View {
-        HStack {
-            Text(title).font(.system(size: 14, weight: .regular)).foregroundStyle(HLColor.textSecondary)
-            Spacer()
-            Text(value).font(.system(size: 14, weight: .regular, design: .monospaced)).foregroundStyle(HLColor.textPrimary)
-        }
-    }
+// metricRow replaced by HLMetricRow
 
     private var submitTitle: String {
         viewModel.side == .buy ? "虚拟买入" : "虚拟卖出"
@@ -399,7 +393,7 @@ private struct TradeTopChrome: View {
 
             NetworkStatusMenu(environment: environment, walletState: .locked)
 
-            IconButton(systemImage: "gearshape", action: chromeActions.openSettings)
+            HLChromeButton(systemImage: "gearshape", action: chromeActions.openSettings)
         }
         .padding(.horizontal, HLSpacing.md)
         .padding(.top, 10)

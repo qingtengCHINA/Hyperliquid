@@ -88,13 +88,13 @@ struct SettingsView: View {
 
     private var virtualAccountSection: some View {
         settingsPanel(title: "虚拟账户") {
-            settingsValueRow(title: "说明", value: "所有交易均为模拟，不涉及真实资金。")
+            HLMetricRow(title: "说明", value: "所有交易均为模拟，不涉及真实资金。")
         }
     }
 
     private var aboutSection: some View {
         settingsPanel(title: "关于") {
-            settingsValueRow(title: "版本", value: appVersion)
+            HLMetricRow(title: "版本", value: appVersion)
 
             Link(destination: URL(string: "https://hyperliquid.gitbook.io/hyperliquid-docs")!) {
                 HStack {
@@ -125,20 +125,7 @@ struct SettingsView: View {
         }
     }
 
-    private func settingsValueRow(title: String, value: String) -> some View {
-        HStack {
-            Text(title)
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(HLColor.textSecondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                .foregroundStyle(HLColor.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(height: 28)
-    }
+// settingsValueRow replaced by HLMetricRow
 
     private func settingsFootnote(_ text: String) -> some View {
         Text(text)

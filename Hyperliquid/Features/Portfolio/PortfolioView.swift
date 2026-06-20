@@ -101,12 +101,12 @@ struct PortfolioView: View {
             VStack(spacing: HLSpacing.md) {
                 // Stats card
                 VStack(spacing: 22) {
-                    statLine(title: "初始余额", value: engine.portfolio.startingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
-                    statLine(title: "当前余额", value: engine.portfolio.currentBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
-                    statLine(title: "总盈亏", value: pnlText(engine.portfolio.totalPnL), valueColor: HLColor.forChange(engine.portfolio.totalPnL))
-                    statLine(title: "收益率", value: returnText, valueColor: HLColor.forChange(engine.portfolio.returnPercent))
-                    statLine(title: "总交易次数", value: "\(engine.portfolio.totalTrades)")
-                    statLine(title: "胜率", value: winRateText)
+                    HLStatLine(title: "初始余额", value: engine.portfolio.startingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
+                    HLStatLine(title: "当前余额", value: engine.portfolio.currentBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
+                    HLStatLine(title: "总盈亏", value: pnlText(engine.portfolio.totalPnL), valueColor: HLColor.forChange(engine.portfolio.totalPnL))
+                    HLStatLine(title: "收益率", value: returnText, valueColor: HLColor.forChange(engine.portfolio.returnPercent))
+                    HLStatLine(title: "总交易次数", value: "\(engine.portfolio.totalTrades)")
+                    HLStatLine(title: "胜率", value: winRateText)
                 }
                 .padding(HLSpacing.md)
                 .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.md))
@@ -221,19 +221,7 @@ struct PortfolioView: View {
 
     // MARK: - Row builders
 
-    private func statLine(title: String, value: String, valueColor: Color = HLColor.textPrimary) -> some View {
-        HStack(alignment: .center) {
-            Text(title)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(HLColor.textSecondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 16, weight: .semibold, design: .monospaced))
-                .foregroundStyle(valueColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-    }
+// statLine replaced by HLStatLine
 
     private func positionRow(_ pos: VirtualPosition) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: HLSpacing.sm) {
