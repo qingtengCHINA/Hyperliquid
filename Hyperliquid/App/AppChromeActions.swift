@@ -10,6 +10,7 @@ import SwiftUI
 
 struct AppChromeActions {
     var openSettings: () -> Void = {}
+    var selectTab: (RootTab) -> Void = { _ in }
 }
 
 private struct AppChromeActionsKey: EnvironmentKey {
@@ -30,33 +31,47 @@ struct NetworkStatusMenu: View {
     var width: CGFloat = 138
 
     var body: some View {
-        Menu {
-            ForEach(HyperliquidEnvironment.allCases) { option in
-                Button {
-                    environmentRaw = option.rawValue
+        Group {
+            if walletState == .locked {
+                HStack(spacing: HLSpacing.sm) {
+                    Text(statusText)
+                        .font(HLFont.priceCell)
+                        .foregroundStyle(HLColor.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HLColor.mint)
+                }
+            } else {
+                Menu {
+                    ForEach(HyperliquidEnvironment.allCases) { option in
+                        Button {
+                            environmentRaw = option.rawValue
+                        } label: {
+                            Label(option.displayName, systemImage: environment == option ? "checkmark.circle.fill" : "circle")
+                        }
+                    }
                 } label: {
-                    Label(option.displayName, systemImage: environment == option ? "checkmark.circle.fill" : "circle")
+                    HStack(spacing: HLSpacing.sm) {
+                        Text(statusText)
+                            .font(HLFont.priceCell)
+                            .foregroundStyle(HLColor.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(HLColor.textSecondary)
+                    }
                 }
             }
-        } label: {
-            HStack(spacing: HLSpacing.sm) {
-                Text(statusText)
-                    .font(HLFont.priceCell)
-                    .foregroundStyle(HLColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(HLColor.textSecondary)
-            }
-            .frame(width: width, height: 44)
-            .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.sm))
-            .overlay {
-                RoundedRectangle(cornerRadius: HLRadius.sm)
-                    .stroke(HLColor.separator, lineWidth: 1)
-            }
         }
-        .buttonStyle(.plain)
+        .frame(width: width, height: 44)
+        .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.sm))
+        .overlay {
+            RoundedRectangle(cornerRadius: HLRadius.sm)
+                .stroke(HLColor.separator, lineWidth: 1)
+        }
         .accessibilityLabel("Network")
         .accessibilityValue(statusText)
     }
@@ -64,7 +79,7 @@ struct NetworkStatusMenu: View {
     private var statusText: String {
         switch walletState {
         case .locked:
-            return "\(environment.displayName) Locked"
+            return "\(environment.displayName) · 演示"
         case .readOnly(let address), .agentReady(let address):
             return shortAddress(address)
         }

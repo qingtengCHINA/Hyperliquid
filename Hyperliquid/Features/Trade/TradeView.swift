@@ -10,6 +10,8 @@ import SwiftUI
 
 struct TradeView: View {
     @EnvironmentObject private var engine: VirtualTradingEngine
+    @EnvironmentObject private var taskStore: GuidedTaskStore
+    @EnvironmentObject private var learnProgress: LearnProgressStore
     @StateObject private var viewModel: TradeViewModel
     private let environment: HyperliquidEnvironment
 
@@ -28,6 +30,7 @@ struct TradeView: View {
             content
                 .background(HLColor.background)
                 .toolbar(.hidden, for: .navigationBar)
+                .dismissableKeyboardToolbar()
         }
         .task { await viewModel.load() }
         .onChange(of: viewModel.selectedCoin) { _, _ in
@@ -71,6 +74,11 @@ struct TradeView: View {
                 VStack(spacing: 0) {
                     TradeTopChrome(environment: environment)
                     TradeMarketStripSkeleton()
+                    RoundedRectangle(cornerRadius: HLRadius.sm)
+                        .fill(HLColor.surfaceElevated)
+                        .frame(height: 200)
+                        .padding(.horizontal, HLSpacing.md)
+                        .padding(.vertical, HLSpacing.sm)
                     HStack(alignment: .top, spacing: 0) {
                         TradeTicketSkeleton()
                             .frame(width: max(214, proxy.size.width * 0.63), alignment: .top)
@@ -90,7 +98,10 @@ struct TradeView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     TradeTopChrome(environment: environment)
+                    learnHintBar
+                    coachMarkBar
                     marketStrip
+                    tradeChartSection
                     HStack(spacing: 0) {
                         ticketPane.frame(width: max(214, proxy.size.width * 0.63), alignment: .top)
                         Rectangle().fill(HLColor.separator).frame(width: 1)
@@ -100,12 +111,105 @@ struct TradeView: View {
                             status: viewModel.bookStatus
                         )
                         .frame(maxWidth: .infinity, alignment: .top)
+                        .onAppear { taskStore.recordProgress(metric: "viewOrderBook", value: 1) }
                     }
                 }
             }
             .scrollIndicators(.hidden)
         }
         .background(HLColor.background)
+        .onTapGesture { hideKeyboard() }
+    }
+
+    private var tradeChartSection: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: HLSpacing.sm) {
+                Text("K线")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(HLColor.textSecondary)
+                Spacer()
+                ForEach(CandleInterval.allCases) { interval in
+                    Button {
+                        viewModel.setInterval(interval)
+                    } label: {
+                        Text(interval.title)
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(viewModel.selectedInterval == interval ? HLColor.background : HLColor.textSecondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(
+                                viewModel.selectedInterval == interval ? HLColor.mint : HLColor.surfaceElevated,
+                                in: Capsule()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(viewModel.candleStatus == .live ? HLColor.mint : HLColor.warning)
+                        .frame(width: 6, height: 6)
+                    Text(viewModel.candleStatus.title)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(HLColor.textTertiary)
+                }
+            }
+            .padding(.horizontal, HLSpacing.md)
+            .padding(.vertical, 8)
+
+            if viewModel.candles.isEmpty {
+                RoundedRectangle(cornerRadius: HLRadius.sm)
+                    .fill(HLColor.surfaceElevated)
+                    .frame(height: 180)
+                    .overlay {
+                        Text(viewModel.candleStatus == .connecting ? "加载 K 线…" : "暂无 K 线数据")
+                            .font(.system(size: 13))
+                            .foregroundStyle(HLColor.textTertiary)
+                    }
+                    .padding(.horizontal, HLSpacing.md)
+                    .padding(.bottom, HLSpacing.sm)
+            } else {
+                LightweightCandleChartView(
+                    candles: viewModel.candles,
+                    coin: viewModel.selectedMarket?.coin ?? "",
+                    interval: viewModel.selectedInterval
+                )
+                .frame(height: 200)
+                .clipShape(RoundedRectangle(cornerRadius: HLRadius.sm))
+                .padding(.horizontal, HLSpacing.md)
+                .padding(.bottom, HLSpacing.sm)
+            }
+        }
+        .background(HLColor.surface)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(HLColor.separator).frame(height: 1)
+        }
+    }
+
+
+    private var learnHintBar: some View {
+        NavigationLink {
+            if let lesson = LearnCurriculum.lesson(id: "perps-long-short") {
+                LearnLessonDetailView(lesson: lesson)
+            } else {
+                Text("课程加载失败").foregroundStyle(HLColor.textSecondary)
+            }
+        } label: {
+            HStack(spacing: HLSpacing.sm) {
+                Image(systemName: "graduationcap.fill")
+                    .foregroundStyle(HLColor.mint)
+                Text("不懂做多/做空？点这里 3 分钟学会")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(HLColor.textPrimary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HLColor.textTertiary)
+            }
+            .padding(.horizontal, HLSpacing.md)
+            .padding(.vertical, 10)
+            .background(HLColor.surfaceElevated)
+        }
+        .buttonStyle(.plain)
     }
 
     private var marketStrip: some View {
@@ -136,6 +240,12 @@ struct TradeView: View {
                 Text("\(viewModel.selectedMarket?.maxLeverage ?? 0)x")
                     .font(.system(size: 13, weight: .medium, design: .monospaced))
                     .foregroundStyle(HLColor.mint)
+                if let funding = viewModel.selectedMarket?.funding, funding != 0 {
+                    Text("F: \(fundingRatePct(funding))")
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundStyle(funding > 0 ? HLColor.down : HLColor.up)
+                        .onAppear { taskStore.recordProgress(metric: "viewFundingRate", value: 1) }
+                }
             }
             .frame(width: 104, alignment: .leading)
 
@@ -210,54 +320,74 @@ struct TradeView: View {
             .background(HLColor.surfaceElevated, in: RoundedRectangle(cornerRadius: HLRadius.sm))
             .padding(.bottom, 10)
 
-            // Price input
+            // Leverage + margin mode (open/close tickets only)
+            if !viewModel.orderKind.isTrigger {
+                leverageAndMarginControls
+                    .padding(.bottom, 10)
+            }
+
+            // Price / trigger input
             if viewModel.orderKind == .limit {
                 inputRow(title: "价格 (USDC)", text: $viewModel.priceText, trailing: "Mid")
             } else if viewModel.orderKind.isTrigger {
                 inputRow(title: "触发价", text: $viewModel.triggerPriceText, trailing: "USDC")
-                inputRow(title: "滑点", text: $viewModel.slippageText, trailing: "%")
+                    .padding(.bottom, HLSpacing.sm)
             } else {
                 inputRow(title: "滑点", text: $viewModel.slippageText, trailing: "%")
             }
 
-            // Size input
-            inputRow(title: "数量", text: $viewModel.sizeText, trailing: "USDC")
-                .padding(.bottom, HLSpacing.sm)
+            // Size + reduce-only only apply to open/close tickets, not position SL/TP.
+            if !viewModel.orderKind.isTrigger {
+                inputRow(title: "金额", text: $viewModel.sizeText, trailing: "USDC")
+                    .padding(.bottom, HLSpacing.sm)
 
-            // Reduce only toggle
-            Button {
-                viewModel.reduceOnly.toggle()
-            } label: {
-                HStack(spacing: HLSpacing.sm) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .stroke(viewModel.reduceOnly ? HLColor.mint : HLColor.separator, lineWidth: 1.5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(viewModel.reduceOnly ? HLColor.mint.opacity(0.18) : Color.clear)
-                        )
-                        .overlay {
-                            if viewModel.reduceOnly {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(HLColor.mint)
+                Button {
+                    viewModel.reduceOnly.toggle()
+                } label: {
+                    HStack(spacing: HLSpacing.sm) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(viewModel.reduceOnly ? HLColor.mint : HLColor.separator, lineWidth: 1.5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(viewModel.reduceOnly ? HLColor.mint.opacity(0.18) : Color.clear)
+                            )
+                            .overlay {
+                                if viewModel.reduceOnly {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(HLColor.mint)
+                                }
                             }
-                        }
-                        .frame(width: 24, height: 24)
-                    Text("只减仓")
-                        .font(.system(size: 15, weight: .regular))
-                        .foregroundStyle(HLColor.textPrimary)
-                    Spacer()
+                            .frame(width: 24, height: 24)
+                        Text("只减仓")
+                            .font(.system(size: 15, weight: .regular))
+                            .foregroundStyle(HLColor.textPrimary)
+                        Spacer()
+                    }
                 }
+                .buttonStyle(.plain)
+                .frame(height: 26)
+                .padding(.bottom, HLSpacing.sm)
             }
-            .buttonStyle(.plain)
-            .frame(height: 26)
-            .padding(.bottom, HLSpacing.sm)
 
             // Order metrics
             VStack(spacing: HLSpacing.xs) {
-                HLMetricRow(title: "虚拟余额", value: engine.portfolio.currentBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
-                HLMetricRow(title: "预估价格", value: formatNum(viewModel.effectivePrice) ?? "--")
-                HLMetricRow(title: "订单价值", value: formatNum(viewModel.notional).map { "$\($0)" } ?? "--", valueColor: HLColor.textPrimary)
+                HLMetricRow(title: "可用余额", value: engine.portfolio.availableBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
+                if viewModel.orderKind.isTrigger {
+                    HLMetricRow(title: "触发价", value: formatNum(viewModel.parsedTriggerPrice) ?? "--")
+                    if let coin = viewModel.selectedMarket?.coin,
+                       let pos = engine.position(for: coin) {
+                        HLMetricRow(title: "当前持仓", value: "\(pos.direction) \(abs(pos.size).formatted(.number.precision(.significantDigits(2...6))))")
+                    } else {
+                        HLMetricRow(title: "当前持仓", value: "无", valueColor: HLColor.warning)
+                    }
+                } else {
+                    HLMetricRow(title: "预估价格", value: formatNum(viewModel.effectivePrice) ?? "--")
+                    HLMetricRow(title: "订单价值", value: formatNum(viewModel.notional).map { "$\($0)" } ?? "--", valueColor: HLColor.textPrimary)
+                    HLMetricRow(title: "基础数量", value: formatBaseSize(viewModel.baseSize))
+                    HLMetricRow(title: "预估保证金", value: formatNum(viewModel.estimatedMargin).map { "$\($0)" } ?? "--")
+                    HLMetricRow(title: "杠杆 / 模式", value: "\(String(format: "%.0f", viewModel.leverage))x · \(viewModel.marginMode.title)")
+                }
             }
             .padding(.vertical, HLSpacing.sm)
             .overlay(alignment: .top) {
@@ -267,7 +397,47 @@ struct TradeView: View {
             // Submit button
             let disabled = viewModel.blockingReason() != nil || viewModel.isSubmitting
             Button {
+                let kind = viewModel.orderKind
+                let lev = viewModel.leverage
+                let mode = viewModel.marginMode
                 viewModel.submitVirtual(engine: engine)
+                if let msg = viewModel.submissionMessage,
+                   msg.hasPrefix("Virtual") || msg.hasPrefix("Limit") {
+                    // Track leverage / margin-mode task progress after a successful open/close.
+                    // Engine-backed leverageMin also reads position/trade history.
+                    if lev >= 5 {
+                        let prev = taskStore.progress.taskProgress["leverageMin"] ?? 0
+                        taskStore.recordProgress(metric: "leverageMin", value: max(prev, lev))
+                    }
+                    let key = mode == .cross ? "usedMarginModeCross" : "usedMarginModeIsolated"
+                    taskStore.recordProgress(metric: key, value: 1)
+                    let usedCross = (taskStore.progress.taskProgress["usedMarginModeCross"] ?? 0) >= 1
+                        || mode == .cross
+                    let usedIsolated = (taskStore.progress.taskProgress["usedMarginModeIsolated"] ?? 0) >= 1
+                        || mode == .isolated
+                    if usedCross && usedIsolated {
+                        taskStore.recordProgress(metric: "bothMarginModesUsed", value: 1)
+                    }
+                }
+                if let msg = viewModel.submissionMessage, msg.contains("已设置") {
+                    if kind == .stopLoss {
+                        taskStore.recordProgress(metric: "stopLossSetCount", value: 1)
+                    } else if kind == .takeProfit {
+                        taskStore.recordProgress(metric: "takeProfitSetCount", value: 1)
+                    }
+                    // If both SL and TP are set on the position, compute R/R
+                    if let coin = viewModel.selectedMarket?.coin,
+                       let pos = engine.position(for: coin),
+                       let sl = pos.stopLossPrice, sl > 0,
+                       let tp = pos.takeProfitPrice, tp > 0,
+                       let entry = pos.entryPrice, entry > 0 {
+                        let risk = abs(entry - sl)
+                        let reward = abs(tp - entry)
+                        if risk > 0 {
+                            taskStore.recordProgress(metric: "riskRewardRatioMin", value: reward / risk)
+                        }
+                    }
+                }
             } label: {
                 HStack {
                     if viewModel.isSubmitting {
@@ -301,6 +471,83 @@ struct TradeView: View {
         }
         .padding(.horizontal, HLSpacing.sm)
         .padding(.vertical, 10)
+    }
+
+    private var leverageAndMarginControls: some View {
+        VStack(alignment: .leading, spacing: HLSpacing.sm) {
+            HStack {
+                Text("杠杆")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(HLColor.textSecondary)
+                Spacer()
+                Text("\(String(format: "%.0f", viewModel.leverage))x")
+                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .foregroundStyle(leverageColor(viewModel.leverage))
+                    .contentTransition(.numericText())
+            }
+            Slider(
+                value: $viewModel.leverage,
+                in: 1...viewModel.maxLeverageForSelectedMarket,
+                step: 1
+            )
+            .tint(HLColor.mint)
+            .onChange(of: viewModel.leverage) { _, _ in
+                viewModel.clampLeverageToMarket()
+            }
+
+            HStack(spacing: HLSpacing.xs) {
+                ForEach([1.0, 5.0, 10.0, 20.0, 50.0], id: \.self) { preset in
+                    let maxLev = viewModel.maxLeverageForSelectedMarket
+                    if preset <= maxLev {
+                        Button {
+                            viewModel.leverage = preset
+                        } label: {
+                            Text("\(Int(preset))x")
+                                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(viewModel.leverage == preset ? HLColor.background : HLColor.textPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .background(
+                                    viewModel.leverage == preset ? HLColor.mint : HLColor.surfaceElevated,
+                                    in: RoundedRectangle(cornerRadius: HLRadius.sm)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            HStack(spacing: 0) {
+                marginModeButton(.cross)
+                marginModeButton(.isolated)
+            }
+            .frame(height: 36)
+            .background(HLColor.surfaceElevated, in: RoundedRectangle(cornerRadius: HLRadius.sm))
+        }
+        .padding(HLSpacing.sm)
+        .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.sm))
+        .overlay {
+            RoundedRectangle(cornerRadius: HLRadius.sm).stroke(HLColor.separator, lineWidth: 1)
+        }
+    }
+
+    private func marginModeButton(_ mode: MarginMode) -> some View {
+        Button {
+            viewModel.marginMode = mode
+        } label: {
+            Text(mode.title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(viewModel.marginMode == mode ? HLColor.background : HLColor.textPrimary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(viewModel.marginMode == mode ? HLColor.mint : Color.clear, in: RoundedRectangle(cornerRadius: HLRadius.sm))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func leverageColor(_ leverage: Double) -> Color {
+        if leverage <= 5 { return HLColor.mint }
+        if leverage <= 20 { return HLColor.warning }
+        return HLColor.down
     }
 
     private func sideButton(title: String, isSelected: Bool, color: Color, action: @escaping () -> Void) -> some View {
@@ -345,7 +592,12 @@ struct TradeView: View {
 // metricRow replaced by HLMetricRow
 
     private var submitTitle: String {
-        viewModel.side == .buy ? "虚拟买入" : "虚拟卖出"
+        switch viewModel.orderKind {
+        case .stopLoss: return "设置止损"
+        case .takeProfit: return "设置止盈"
+        case .limit, .market:
+            return viewModel.side == .buy ? "虚拟买入" : "虚拟卖出"
+        }
     }
 
     private var submitColor: Color {
@@ -372,6 +624,17 @@ struct TradeView: View {
     private func formatNum(_ value: Double?) -> String? {
         guard let value else { return nil }
         return value.formatted(.number.precision(.significantDigits(2...8)))
+    }
+
+    private func formatBaseSize(_ value: Double?) -> String {
+        guard let value, value > 0 else { return "--" }
+        let symbol = viewModel.selectedMarket?.baseSymbol ?? ""
+        return "\(value.formatted(.number.precision(.significantDigits(2...6)))) \(symbol)"
+    }
+
+    private func fundingRatePct(_ rate: Double) -> String {
+        let pct = rate * 100
+        return String(format: "%.4f%%", pct)
     }
 }
 
@@ -405,25 +668,6 @@ private struct TradeTopChrome: View {
     }
 }
 
-private struct IconButton: View {
-    let systemImage: String
-    var action: () -> Void = {}
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(HLColor.textPrimary)
-                .frame(width: 44, height: 44)
-                .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.sm))
-                .overlay {
-                    RoundedRectangle(cornerRadius: HLRadius.sm).stroke(HLColor.separator, lineWidth: 1)
-                }
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 private struct TradeMarketStripSkeleton: View {
     var body: some View {
         HStack(spacing: HLSpacing.sm) {
@@ -448,10 +692,11 @@ private struct TradeMarketStripSkeleton: View {
 }
 
 private struct TradeTicketSkeleton: View {
+    private let heights: [CGFloat] = [36, 44, 44, 44, 42, 34, 46]
     var body: some View {
         VStack(spacing: HLSpacing.sm) {
-            ForEach([36, 44, 44, 44, 42, 34, 46], id: \.self) { h in
-                RoundedRectangle(cornerRadius: HLRadius.sm).fill(HLColor.surfaceElevated).frame(height: CGFloat(h))
+            ForEach(heights.indices, id: \.self) { index in
+                RoundedRectangle(cornerRadius: HLRadius.sm).fill(HLColor.surfaceElevated).frame(height: heights[index])
             }
         }
         .padding(.horizontal, HLSpacing.sm)
@@ -560,4 +805,49 @@ private struct DepthLadderPane: View {
     TradeView(environment: .testnet)
         .environmentObject(VirtualTradingEngine())
         .preferredColorScheme(.dark)
+}
+
+
+private extension TradeView {
+    var coachMarkBar: some View {
+        HStack(spacing: HLSpacing.sm) {
+            coachChip(title: "做多", lessonID: "perps-long-short")
+            coachChip(title: "保证金", lessonID: "risk-margin")
+            coachChip(title: "杠杆", lessonID: "risk-leverage")
+            coachChip(title: "强平", lessonID: "risk-liquidation")
+        }
+        .padding(.horizontal, HLSpacing.md)
+        .padding(.bottom, 8)
+        .background(HLColor.background)
+    }
+
+    func coachChip(title: String, lessonID: String) -> some View {
+        let isCompleted = learnProgress.isCompleted(lessonID)
+        return NavigationLink {
+            if let lesson = LearnCurriculum.lesson(id: lessonID) {
+                LearnLessonDetailView(lesson: lesson)
+            } else {
+                Text("课程加载失败").foregroundStyle(HLColor.textSecondary)
+            }
+        } label: {
+            HStack(spacing: 4) {
+                if isCompleted {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(HLColor.mint)
+                }
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(HLColor.textPrimary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(HLColor.surfaceElevated, in: Capsule())
+            .overlay {
+                Capsule().stroke(isCompleted ? HLColor.mint.opacity(0.45) : HLColor.separator, lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title) 概念\(isCompleted ? "（已学完）" : "")")
+    }
 }

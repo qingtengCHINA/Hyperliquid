@@ -35,6 +35,9 @@ nonisolated struct PerpMarket: Identifiable, Hashable {
     let isDelisted: Bool
     /// Whether a spot pair is canonical in spot metadata.
     let isCanonical: Bool?
+    /// Official asset category from the `perpConciseAnnotations` endpoint
+    /// (e.g. indices, ai, other). Defaults to `.crypto` when no annotation exists.
+    let category: PerpCategory
 
     // Live context (filled from `metaAndAssetCtxs`).
     var markPrice: Double?
@@ -116,6 +119,49 @@ nonisolated enum MarketKind: String, Hashable {
         switch self {
         case .perp: return "合约"
         case .spot: return "现货"
+        }
+    }
+}
+
+/// Asset classification from the official `perpConciseAnnotations` endpoint.
+/// Drives the Markets category tabs instead of a hardcoded symbol list.
+nonisolated enum PerpCategory: String, Hashable, CaseIterable {
+    case crypto
+    case indices
+    case ai
+    case tradFi
+    case other
+
+    /// Parse a raw category string from the API into a stable enum case.
+    init(rawAPIValue: String?) {
+        guard let raw = rawAPIValue?.lowercased() else { self = .crypto; return }
+        switch raw {
+        case "indices", "index": self = .indices
+        case "ai": self = .ai
+        case "tradfi", "traditional", "stocks", "equities", "forex", "fx":
+            self = .tradFi
+        case "other": self = .other
+        default: self = .other
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .crypto: return "加密货币"
+        case .indices: return "指数"
+        case .ai: return "AI"
+        case .tradFi: return "传统金融"
+        case .other: return "其他"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .crypto: return "bitcoinsign.circle.fill"
+        case .indices: return "chart.bar.fill"
+        case .ai: return "cpu.fill"
+        case .tradFi: return "building.columns.fill"
+        case .other: return "square.grid.2x2.fill"
         }
     }
 }

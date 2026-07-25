@@ -29,9 +29,11 @@ actor InfoService {
     }
 
     /// Perp universe metadata + live asset contexts, merged into `PerpMarket`s.
+    /// Also fetches official per-coin categories from `perpConciseAnnotations`
+    /// so the Markets list can be grouped by real asset class (indices, AI, …)
+    /// instead of a hardcoded symbol list.
     func fetchPerpMarkets() async throws -> [PerpMarket] {
-        let payload: [String: Any] = ["type": "metaAndAssetCtxs"]
-        let raw = try await postJSONArray(payload)
+        let raw = try await postJSONArray(["type": "metaAndAssetCtxs"])
 
         // Response is a 2-tuple: [ { universe: [...] }, [assetCtx, ...] ].
         guard raw.count == 2,
@@ -43,6 +45,10 @@ actor InfoService {
         }
 
         let marginTiersByID = parseMarginTables(meta["marginTables"])
+
+        // Best-effort fetch of official per-coin categories; tolerate failure
+        // so a transient annotation endpoint error never blocks the market list.
+        let categories = (try? await fetchPerpCategories()) ?? [:]
 
         return universe.enumerated().map { index, asset in
             let ctx = index < ctxs.count ? ctxs[index] : [:]
@@ -61,6 +67,7 @@ actor InfoService {
                 marginTiers: marginTableID.flatMap { marginTiersByID[$0] } ?? [],
                 isDelisted: asset["isDelisted"] as? Bool ?? false,
                 isCanonical: nil,
+                category: PerpCategory(rawAPIValue: categories[name]),
                 markPrice: ctx.double("markPx"),
                 midPrice: ctx.double("midPx"),
                 prevDayPrice: ctx.double("prevDayPx"),
@@ -69,6 +76,24 @@ actor InfoService {
                 funding: ctx.double("funding")
             )
         }
+    }
+
+    /// Official per-coin category mapping from `perpConciseAnnotations`.
+    /// Returns a `[coin: categoryString]` lookup; failures are tolerated
+    /// (the caller falls back to `.crypto` for missing entries).
+    func fetchPerpCategories() async throws -> [String: String] {
+        let raw = try await postJSONArray(["type": "perpConciseAnnotations"])
+        // Response: [["BTC", {"category": "other", "keywords": [...]}], ...]
+        var result: [String: String] = [:]
+        for entry in raw {
+            guard let pair = entry as? [Any], pair.count == 2,
+                  let coin = pair[0] as? String,
+                  let annotation = pair[1] as? [String: Any] else { continue }
+            if let category = annotation["category"] as? String {
+                result[coin] = category
+            }
+        }
+        return result
     }
 
     /// Spot universe metadata + live spot contexts. Spot `coin` must remain the official API key
@@ -121,6 +146,7 @@ actor InfoService {
                 marginTiers: [],
                 isDelisted: false,
                 isCanonical: asset["isCanonical"] as? Bool,
+                category: .crypto,
                 markPrice: ctx.double("markPx"),
                 midPrice: ctx.double("midPx"),
                 prevDayPrice: ctx.double("prevDayPx"),

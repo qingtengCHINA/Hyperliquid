@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hyperliquid
+@testable import HyperExchange
 
 @MainActor
 final class ReconnectSnapshotTests: XCTestCase {
@@ -54,73 +54,6 @@ final class ReconnectSnapshotTests: XCTestCase {
         XCTAssertEqual(viewModel.liveStatus, .live)
     }
 
-    func testTradeRefreshesBookAndAccountSnapshotAfterReconnectEvent() async throws {
-        let market = Self.market(markPrice: 100)
-        let initialBook = Self.orderBook(bestBid: 99, bestAsk: 101)
-        let refreshedBook = Self.orderBook(bestBid: 109, bestAsk: 111)
-        let initialAccount = Self.accountState(withdrawable: 100)
-        let refreshedAccount = Self.accountState(withdrawable: 222)
-        let info = ReconnectInfoProvider(
-            marketsSnapshots: [[market]],
-            orderBookSnapshots: [initialBook, refreshedBook],
-            accountSnapshots: [initialAccount, refreshedAccount]
-        )
-        let webSocket = ReconnectWebSocket()
-        let viewModel = TradeViewModel(info: info, webSocket: webSocket, initialMarkets: [market])
-        viewModel.selectedCoin = market.coin
-
-        await viewModel.loadAccount(address: initialAccount.address)
-        await viewModel.reloadOrderBook()
-        webSocket.send(.reconnected)
-
-        try await waitUntil {
-            let orderBookCount = await info.fetchOrderBookCallCount
-            let accountCount = await info.fetchAccountStateCallCount
-            return orderBookCount >= 2 && accountCount >= 2
-        }
-
-        XCTAssertEqual(viewModel.orderBook?.bids.first?.price, 109)
-        XCTAssertEqual(viewModel.accountState?.withdrawable, 222)
-        XCTAssertEqual(viewModel.bookStatus, .live)
-    }
-
-    func testPortfolioRefreshesAccountOrdersAndFillsAfterReconnectEvent() async throws {
-        let address = "0x1111111111111111111111111111111111111111"
-        let initialAccount = Self.accountState(address: address, withdrawable: 100)
-        let refreshedAccount = Self.accountState(address: address, withdrawable: 333)
-        let initialOrder = Self.openOrder(orderID: 1, price: 100)
-        let refreshedOrder = Self.openOrder(orderID: 2, price: 110)
-        let initialFill = Self.fill(tradeID: 1, price: 99)
-        let refreshedFill = Self.fill(tradeID: 2, price: 111)
-        let info = ReconnectInfoProvider(
-            accountSnapshots: [initialAccount, refreshedAccount],
-            openOrderSnapshots: [[initialOrder], [refreshedOrder]],
-            fillSnapshots: [[initialFill], [refreshedFill]]
-        )
-        let webSocket = ReconnectWebSocket()
-        let viewModel = PortfolioViewModel(info: info, webSocket: webSocket)
-
-        await viewModel.load(address: address)
-        webSocket.send(.reconnected)
-
-        try await waitUntil {
-            let accountCount = await info.fetchAccountStateCallCount
-            let orderCount = await info.fetchOpenOrdersCallCount
-            let fillsCount = await info.fetchUserFillsCallCount
-            return accountCount >= 2 && orderCount >= 2 && fillsCount >= 2
-        }
-
-        guard case .loaded(let data) = viewModel.phase else {
-            return XCTFail("Expected loaded portfolio data after reconnect snapshot")
-        }
-        XCTAssertEqual(data.account.withdrawable, 333)
-        XCTAssertEqual(data.openOrders.first?.orderID, 2)
-        XCTAssertEqual(data.openOrders.first?.limitPrice, 110)
-        XCTAssertEqual(data.fills.first?.tradeID, 2)
-        XCTAssertEqual(data.fills.first?.price, 111)
-        XCTAssertEqual(viewModel.liveStatus, .live)
-    }
-
     private func waitUntil(
         timeoutNanoseconds: UInt64 = 1_000_000_000,
         condition: @escaping () async -> Bool
@@ -150,6 +83,7 @@ final class ReconnectSnapshotTests: XCTestCase {
             marginTiers: [MarginTier(lowerBound: 0, maxLeverage: 50)],
             isDelisted: false,
             isCanonical: nil,
+            category: .crypto,
             markPrice: markPrice,
             midPrice: markPrice,
             prevDayPrice: 90,
@@ -182,60 +116,6 @@ final class ReconnectSnapshotTests: XCTestCase {
         )
     }
 
-    private static func accountState(
-        address: String = "0x1111111111111111111111111111111111111111",
-        withdrawable: Double
-    ) -> AccountState {
-        AccountState(
-            address: address,
-            marginSummary: MarginSummary(
-                accountValue: withdrawable,
-                totalNotionalPosition: 0,
-                totalRawUsd: withdrawable,
-                totalMarginUsed: 0
-            ),
-            crossMarginSummary: MarginSummary(
-                accountValue: withdrawable,
-                totalNotionalPosition: 0,
-                totalRawUsd: withdrawable,
-                totalMarginUsed: 0
-            ),
-            crossMaintenanceMarginUsed: 0,
-            withdrawable: withdrawable,
-            positions: [],
-            time: 1_700_000_000_000
-        )
-    }
-
-    private static func openOrder(orderID: Int64, price: Double) -> OpenOrder {
-        OpenOrder(
-            coin: "BTC",
-            side: .buy,
-            limitPrice: price,
-            size: 1,
-            originalSize: 1,
-            reduceOnly: false,
-            orderID: orderID,
-            timestamp: 1_700_000_000_000
-        )
-    }
-
-    private static func fill(tradeID: Int64, price: Double) -> UserFill {
-        UserFill(
-            coin: "BTC",
-            price: price,
-            size: 1,
-            side: .buy,
-            time: 1_700_000_000_000 + tradeID,
-            direction: "Open Long",
-            closedPnl: 0,
-            orderID: tradeID,
-            tradeID: tradeID,
-            fee: 0.01,
-            feeToken: "USDC",
-            crossed: true
-        )
-    }
 }
 
 private actor ReconnectInfoProvider: HyperliquidInfoProviding {
@@ -308,6 +188,8 @@ private actor ReconnectInfoProvider: HyperliquidInfoProviding {
     func fetchClearinghouseState(address: String) async throws -> [String: Any] {
         throw HyperliquidError.decoding("Not implemented in reconnect test fake")
     }
+
+    func fetchPerpCategories() async throws -> [String: String] { [:] }
 
     func fetchOpenOrders(address: String) async throws -> [OpenOrder] {
         fetchOpenOrdersCallCount += 1

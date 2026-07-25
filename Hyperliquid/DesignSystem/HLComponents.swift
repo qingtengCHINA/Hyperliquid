@@ -201,3 +201,218 @@ struct HLSkeleton: View {
             .frame(width: width, height: height)
     }
 }
+// MARK: - Top Chrome (shared across all screens)
+
+struct HLTopChrome<Trailing: View>: View {
+    @Environment(\.appChromeActions) private var chromeActions
+    let environment: HyperliquidEnvironment
+    @ViewBuilder var trailing: () -> Trailing
+
+    init(environment: HyperliquidEnvironment, @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }) {
+        self.environment = environment
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image("HL symbol_white")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 32, height: 32)
+                .accessibilityLabel("HyperExchange")
+
+            Spacer()
+
+            trailing()
+
+            HLChromeButton(systemImage: "gearshape", action: chromeActions.openSettings)
+        }
+        .padding(.horizontal, HLSpacing.md)
+        .padding(.vertical, 10)
+        .background(HLColor.background)
+        .overlay(alignment: .bottom) {
+            HLSeparator()
+        }
+    }
+}
+
+// MARK: - Tab bar (inline, used in Portfolio and CoinDetail)
+
+struct HLInlineTabBar<Tab: Hashable & CaseIterable & Identifiable>: View where Tab.AllCases: RandomAccessCollection, Tab.ID == Tab {
+    @Binding var selection: Tab
+    let title: (Tab) -> String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(Tab.allCases)) { tab in
+                Button { selection = tab } label: {
+                    Text(title(tab))
+                        .font(.system(size: 16, weight: selection == tab ? .semibold : .regular))
+                        .foregroundStyle(selection == tab ? HLColor.textPrimary : HLColor.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .overlay(alignment: .bottom) {
+                            if selection == tab {
+                                Rectangle().fill(HLColor.mint).frame(height: 1)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .background(HLColor.background)
+        .overlay(alignment: .bottom) {
+            HLSeparator()
+        }
+    }
+}
+
+// MARK: - Metric tile (used in Portfolio grid)
+
+struct HLMetricTile: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HLSpacing.xs) {
+            Text(title)
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(HLColor.textTertiary)
+            Text(value)
+                .font(.system(size: 14, weight: .regular, design: .monospaced))
+                .foregroundStyle(HLColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(HLSpacing.sm)
+        .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.sm))
+    }
+}
+
+// MARK: - Settings section panel
+
+struct HLSettingsSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HLSpacing.sm) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(HLColor.textSecondary)
+            VStack(spacing: HLSpacing.sm) { content() }
+                .padding(HLSpacing.md)
+                .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.md))
+                .overlay {
+                    RoundedRectangle(cornerRadius: HLRadius.md).stroke(HLColor.separator, lineWidth: 1)
+                }
+        }
+    }
+}
+
+// MARK: - Settings footnote
+
+struct HLSettingsFootnote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .regular))
+            .foregroundStyle(HLColor.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - Toggle row (checkbox-style toggle)
+
+struct HLToggleRow: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            HStack(spacing: HLSpacing.sm) {
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(isOn ? HLColor.mint : HLColor.separator, lineWidth: 1.5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(isOn ? HLColor.mint.opacity(0.18) : Color.clear)
+                    )
+                    .overlay {
+                        if isOn {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(HLColor.mint)
+                        }
+                    }
+                    .frame(width: 24, height: 24)
+                Text(title)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(HLColor.textPrimary)
+                Spacer()
+            }
+        }
+        .buttonStyle(.plain)
+        .frame(height: 26)
+    }
+}
+
+// MARK: - Side selector (buy/sell toggle)
+
+struct HLSideSelector: View {
+    @Binding var side: OrderTicketSide
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sideButton(title: "买入 / 做多", isSelected: side == .buy, color: HLColor.mint) {
+                side = .buy
+            }
+            sideButton(title: "卖出 / 做空", isSelected: side == .sell, color: HLColor.down) {
+                side = .sell
+            }
+        }
+        .frame(height: 44)
+        .background(HLColor.surfaceElevated, in: RoundedRectangle(cornerRadius: HLRadius.sm))
+    }
+
+    private func sideButton(title: String, isSelected: Bool, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(isSelected ? HLColor.background : HLColor.textPrimary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(isSelected ? color : Color.clear, in: RoundedRectangle(cornerRadius: HLRadius.sm))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// MARK: - Primary action button (submit style)
+
+struct HLPrimaryButton: View {
+    let title: String
+    let color: Color
+    var isLoading: Bool = false
+    var isDisabled: Bool = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                if isLoading {
+                    ProgressView().tint(HLColor.background)
+                }
+                Text(title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(HLColor.background)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(color.opacity(isDisabled ? 0.38 : 1), in: RoundedRectangle(cornerRadius: HLRadius.sm))
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+    }
+}

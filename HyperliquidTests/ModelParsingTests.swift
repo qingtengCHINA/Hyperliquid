@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hyperliquid
+@testable import HyperExchange
 
 final class ModelParsingTests: XCTestCase {
     func testParsesMarketDetailJSONModels() throws {

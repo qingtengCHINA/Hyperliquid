@@ -9,8 +9,15 @@ import SwiftUI
 
 struct PortfolioView: View {
     @EnvironmentObject private var engine: VirtualTradingEngine
+    @EnvironmentObject private var analyticsStore: AnalyticsStore
+    @EnvironmentObject private var taskStore: GuidedTaskStore
+    @EnvironmentObject private var badgeStore: BadgeStore
+    @EnvironmentObject private var progressStore: LearnProgressStore
     @State private var selectedTab: PortfolioTab = .overview
     @State private var showResetAlert = false
+    @State private var liveMids: [String: Double] = [:]
+    @State private var fundingRates: [String: Double] = [:]
+    @State private var closeMessage: String?
     private let environment: HyperliquidEnvironment
 
     init(environment: HyperliquidEnvironment = .mainnet) {
@@ -27,6 +34,54 @@ struct PortfolioView: View {
             .background(HLColor.background)
             .toolbar(.hidden, for: .navigationBar)
         }
+        .task {
+            await refreshLiveMids()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                await refreshLiveMids()
+            }
+        }
+    }
+
+    private func refreshLiveMids() async {
+        let info = InfoService(environment: environment)
+        do {
+            liveMids = try await info.fetchAllMids()
+        } catch {
+            return
+        }
+        // Evaluate stop-loss / take-profit triggers first, then liquidations.
+        // This wires the engine's SL/TP monitoring that was previously unused.
+        engine.checkStopLossTakeProfit(currentPrices: liveMids)
+        engine.checkLiquidations(currentPrices: liveMids)
+
+        // Apply funding periodically (throttled internally to 60s for education).
+        // Real Hyperliquid settles every 8h; this makes the concept observable.
+        if fundingRates.isEmpty {
+            fundingRates = await Self.fetchFundingRates(info: info, coins: Set(engine.positions.map(\.coin)))
+        }
+        if !fundingRates.isEmpty {
+            engine.applyFundingIfDue(rates: fundingRates)
+        }
+
+        analyticsStore.syncWithEngine(engine)
+        // Re-check tasks + badges against fresh engine state
+        taskStore.checkAllTasks()
+        badgeStore.checkAllUnlocks(
+            lessonProgress: progressStore.progress,
+            taskProgress: taskStore.progress,
+            engine: engine
+        )
+    }
+
+    private static func fetchFundingRates(info: any HyperliquidInfoProviding, coins: Set<String>) async -> [String: Double] {
+        guard !coins.isEmpty else { return [:] }
+        guard let markets = try? await info.fetchPerpMarkets() else { return [:] }
+        var rates: [String: Double] = [:]
+        for m in markets where coins.contains(m.coin) {
+            if let f = m.funding { rates[m.coin] = f }
+        }
+        return rates
     }
 
     private var chrome: some View {
@@ -91,6 +146,10 @@ struct PortfolioView: View {
             positionsTab
         case .history:
             historyTab
+        case .journal:
+            TradeJournalView()
+        case .analytics:
+            AnalyticsView()
         }
     }
 
@@ -103,15 +162,27 @@ struct PortfolioView: View {
                 VStack(spacing: 22) {
                     HLStatLine(title: "初始余额", value: engine.portfolio.startingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
                     HLStatLine(title: "当前余额", value: engine.portfolio.currentBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
+                    HLStatLine(title: "总权益", value: engine.portfolio.totalEquity.formatted(.currency(code: "USD").precision(.fractionLength(2))), valueColor: HLColor.mint)
+                    HLStatLine(title: "可用保证金", value: engine.portfolio.availableBalance.formatted(.currency(code: "USD").precision(.fractionLength(2))))
+                    HLStatLine(title: "已用保证金", value: engine.portfolio.usedMargin.formatted(.currency(code: "USD").precision(.fractionLength(2))))
+                    HLStatLine(title: "未实现盈亏", value: pnlText(engine.totalUnrealizedPnL(currentPrices: liveMids)), valueColor: HLColor.forChange(engine.totalUnrealizedPnL(currentPrices: liveMids)))
                     HLStatLine(title: "总盈亏", value: pnlText(engine.portfolio.totalPnL), valueColor: HLColor.forChange(engine.portfolio.totalPnL))
                     HLStatLine(title: "收益率", value: returnText, valueColor: HLColor.forChange(engine.portfolio.returnPercent))
                     HLStatLine(title: "总交易次数", value: "\(engine.portfolio.totalTrades)")
                     HLStatLine(title: "胜率", value: winRateText)
+                    if engine.portfolio.totalFundingPaid > 0 || engine.portfolio.totalFundingReceived > 0 {
+                        HLStatLine(title: "累计资金费", value: pnlText(engine.portfolio.totalFundingReceived - engine.portfolio.totalFundingPaid), valueColor: HLColor.forChange(engine.portfolio.totalFundingReceived - engine.portfolio.totalFundingPaid))
+                    }
                 }
                 .padding(HLSpacing.md)
                 .background(HLColor.surface, in: RoundedRectangle(cornerRadius: HLRadius.md))
                 .overlay {
                     RoundedRectangle(cornerRadius: HLRadius.md).stroke(HLColor.separator, lineWidth: 1)
+                }
+                .onAppear {
+                    if engine.portfolio.usedMargin > 0 {
+                        taskStore.recordProgress(metric: "viewMarginUsage", value: 1)
+                    }
                 }
 
                 // Open positions
@@ -191,6 +262,13 @@ struct PortfolioView: View {
                 LazyVStack(spacing: HLSpacing.sm) {
                     ForEach(engine.positions) { pos in
                         positionDetailRow(pos)
+                            .onAppear {
+                                // Feed task metrics for viewing margin usage and liquidation price
+                                taskStore.recordProgress(metric: "viewMarginUsage", value: 1)
+                                if pos.liquidationPrice != nil {
+                                    taskStore.recordProgress(metric: "viewLiquidationPrice", value: 1)
+                                }
+                            }
                     }
                 }
                 .padding(HLSpacing.md)
@@ -266,12 +344,17 @@ struct PortfolioView: View {
                     }
                 }
                 Spacer()
+                let livePrice = liveMids[pos.coin]
                 Button {
-                    _ = engine.closePosition(coin: pos.coin, currentPrice: pos.entryPrice ?? 0)
+                    if engine.closePosition(coin: pos.coin, currentPrice: livePrice ?? pos.entryPrice ?? 0) {
+                        closeMessage = nil
+                    } else {
+                        closeMessage = engine.errorMessage ?? "平仓失败，请稍后重试。"
+                    }
                 } label: {
                     Text("平仓")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(HLColor.down)
+                        .foregroundStyle(livePrice == nil ? HLColor.textTertiary : HLColor.down)
                         .frame(width: 64, height: 32)
                         .background(HLColor.surfaceElevated, in: RoundedRectangle(cornerRadius: HLRadius.sm))
                         .overlay {
@@ -279,11 +362,23 @@ struct PortfolioView: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .disabled(livePrice == nil)
+                .help(livePrice == nil ? "等待实时价格…" : "")
             }
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: HLSpacing.sm), count: 2), spacing: HLSpacing.xs) {
                 metricTile(title: "数量", value: pos.size.formatted(.number.precision(.significantDigits(2...6))))
                 metricTile(title: "开仓价", value: pos.entryPrice.map { "$\($0.formatted(.number.precision(.significantDigits(2...7))))" } ?? "--")
+                metricTile(title: "杠杆", value: "\(String(format: "%.1f", pos.leverage))x", valueColor: HLColor.mint)
+                metricTile(title: "保证金", value: "$\(pos.marginUsed.formatted(.number.precision(.fractionLength(2))))")
+                metricTile(title: "未实现盈亏", value: unrealizedText(for: pos), valueColor: unrealizedColor(for: pos))
+                metricTile(title: "强平价", value: pos.liquidationPrice.map { "$\($0.formatted(.number.precision(.significantDigits(2...7))))" } ?? "--", valueColor: HLColor.warning)
+                if let sl = pos.stopLossPrice {
+                    metricTile(title: "止损", value: "$\(sl.formatted(.number.precision(.significantDigits(2...7))))", valueColor: HLColor.down)
+                }
+                if let tp = pos.takeProfitPrice {
+                    metricTile(title: "止盈", value: "$\(tp.formatted(.number.precision(.significantDigits(2...7))))", valueColor: HLColor.up)
+                }
             }
         }
         .padding(HLSpacing.sm)
@@ -333,6 +428,14 @@ struct PortfolioView: View {
                     Text(trade.tradeType)
                         .font(.system(size: 11, weight: .regular))
                         .foregroundStyle(HLColor.textTertiary)
+                    if trade.isLiquidated {
+                        Text("强平")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(HLColor.down)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(HLColor.down.opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
+                    }
                 }
                 Text(trade.timestamp.formatted(date: .abbreviated, time: .shortened))
                     .font(.system(size: 12, weight: .regular))
@@ -340,9 +443,15 @@ struct PortfolioView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: HLSpacing.xxs) {
-                Text("$\(trade.price.formatted(.number.precision(.significantDigits(2...7))))")
-                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(HLColor.textPrimary)
+                if let pnl = trade.realizedPnL {
+                    Text(pnlText(pnl))
+                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(HLColor.forChange(pnl))
+                } else {
+                    Text("$\(trade.price.formatted(.number.precision(.significantDigits(2...7))))")
+                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(HLColor.textPrimary)
+                }
                 Text(trade.size.formatted(.number.precision(.significantDigits(2...6))))
                     .font(.system(size: 12, weight: .regular, design: .monospaced))
                     .foregroundStyle(HLColor.textSecondary)
@@ -352,14 +461,14 @@ struct PortfolioView: View {
         .background(HLColor.surfaceElevated, in: RoundedRectangle(cornerRadius: HLRadius.sm))
     }
 
-    private func metricTile(title: String, value: String) -> some View {
+    private func metricTile(title: String, value: String, valueColor: Color = HLColor.textPrimary) -> some View {
         VStack(alignment: .leading, spacing: HLSpacing.xs) {
             Text(title)
                 .font(.system(size: 12, weight: .regular))
                 .foregroundStyle(HLColor.textTertiary)
             Text(value)
                 .font(.system(size: 14, weight: .regular, design: .monospaced))
-                .foregroundStyle(HLColor.textPrimary)
+                .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
@@ -387,6 +496,8 @@ private enum PortfolioTab: String, CaseIterable, Identifiable {
     case overview
     case positions
     case history
+    case journal
+    case analytics
 
     var id: String { rawValue }
     var title: String {
@@ -394,6 +505,23 @@ private enum PortfolioTab: String, CaseIterable, Identifiable {
         case .overview: return "概要"
         case .positions: return "持仓"
         case .history: return "历史"
+        case .journal: return "日志"
+        case .analytics: return "分析"
         }
+    }
+}
+
+
+private extension PortfolioView {
+    func unrealizedText(for pos: VirtualPosition) -> String {
+        guard let price = liveMids[pos.coin] ?? pos.entryPrice,
+              let pnl = engine.unrealizedPnL(for: pos.coin, currentPrice: price) else { return "--" }
+        return pnlText(pnl)
+    }
+
+    func unrealizedColor(for pos: VirtualPosition) -> Color {
+        guard let price = liveMids[pos.coin] ?? pos.entryPrice,
+              let pnl = engine.unrealizedPnL(for: pos.coin, currentPrice: price) else { return HLColor.textPrimary }
+        return HLColor.forChange(pnl)
     }
 }

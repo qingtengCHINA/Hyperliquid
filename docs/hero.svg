@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="HyperExchange — virtual trading learning platform">
+  <title>HyperExchange — virtual trading learning platform</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0E14"/>
+      <stop offset="1" stop-color="#0F1822"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#97FCE4"/>
+      <stop offset="1" stop-color="#5BE3C2"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect width="1200" height="280" fill="url(#bg)"/>
+
+  <!-- subtle grid -->
+  <g stroke="#1B2330" stroke-width="1" opacity="0.6">
+    <path d="M0 60 H1200 M0 120 H1200 M0 180 H1200 M0 240 H1200"/>
+  </g>
+
+  <!-- candlestick motif (right) -->
+  <g transform="translate(820,60)" opacity="0.95">
+    <!-- wicks + bodies, alternating up/down -->
+    <g stroke="#3A4456" stroke-width="1.5" fill="none">
+      <path d="M12 140 V40 M60 120 V20 M108 150 V60 M156 130 V40 M204 160 V70 M252 140 V50 M300 120 V30"/>
+    </g>
+    <g fill="#97FCE4">
+      <rect x="6"  y="70"  width="12" height="70"  rx="2"/>
+      <rect x="102" y="80"  width="12" height="70"  rx="2"/>
+      <rect x="198" y="90"  width="12" height="70"  rx="2"/>
+      <rect x="294" y="60"  width="12" height="60"  rx="2"/>
+    </g>
+    <g fill="#EF4444">
+      <rect x="54"  y="40"  width="12" height="80"  rx="2"/>
+      <rect x="150" y="50"  width="12" height="80"  rx="2"/>
+      <rect x="246" y="60"  width="12" height="80"  rx="2"/>
+    </g>
+  </g>
+
+  <!-- mint accent bar -->
+  <rect x="90" y="58" width="6" height="44" rx="3" fill="url(#mint)"/>
+
+  <!-- wordmark -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif" text-rendering="geometricPrecision">
+    <text x="112" y="92" font-size="46" font-weight="700" fill="#F4F7FB" letter-spacing="-1">Hyper<tspan fill="#97FCE4">Exchange</tspan></text>
+    <text x="114" y="128" font-size="20" font-weight="500" fill="#9AA7B8" letter-spacing="0.4">虚拟交易学习平台 · 实盘数据 · 虚拟资金 · 零风险</text>
+    <text x="114" y="152" font-size="14" font-weight="400" fill="#6B7785" letter-spacing="0.3">Virtual trading learning on live Hyperliquid DEX market data</text>
+  </g>
+
+  <!-- track chips -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" font-weight="600" text-rendering="geometricPrecision">
+    <!-- basics · mint -->
+    <g transform="translate(114,180)">
+      <rect width="108" height="32" rx="16" fill="#0E1A18" stroke="#00D4AA" stroke-width="1.2"/>
+      <circle cx="16" cy="16" r="5" fill="#00D4AA"/>
+      <text x="30" y="21" fill="#7BE3CE">入门基础</text>
+    </g>
+    <!-- perps · blue -->
+    <g transform="translate(232,180)">
+      <rect width="108" height="32" rx="16" fill="#0E1422" stroke="#3B82F6" stroke-width="1.2"/>
+      <circle cx="16" cy="16" r="5" fill="#3B82F6"/>
+      <text x="30" y="21" fill="#A6C2F7">合约进阶</text>
+    </g>
+    <!-- risk · red -->
+    <g transform="translate(350,180)">
+      <rect width="108" height="32" rx="16" fill="#1A0E10" stroke="#EF4444" stroke-width="1.2"/>
+      <circle cx="16" cy="16" r="5" fill="#EF4444"/>
+      <text x="30" y="21" fill="#F4A6A6">风险管控</text>
+    </g>
+    <!-- strategy · amber -->
+    <g transform="translate(468,180)">
+      <rect width="108" height="32" rx="16" fill="#19140A" stroke="#F59E0B" stroke-width="1.2"/>
+      <circle cx="16" cy="16" r="5" fill="#F59E0B"/>
+      <text x="30" y="21" fill="#FBCB6A">实战策略</text>
+    </g>
+    <!-- psychology · violet -->
+    <g transform="translate(586,180)">
+      <rect width="108" height="32" rx="16" fill="#160F22" stroke="#8B5CF6" stroke-width="1.2"/>
+      <circle cx="16" cy="16" r="5" fill="#8B5CF6"/>
+      <text x="30" y="21" fill="#C3B0F4">交易心理</text>
+    </g>
+  </g>
+
+  <!-- footer metric strip -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Mono', ui-monospace, monospace" font-size="11" fill="#6B7785" text-rendering="geometricPrecision">
+    <text x="114" y="240">28 lessons</text>
+    <text x="200" y="240">·  5 tracks</text>
+    <text x="278" y="240">·  31 guided tasks</text>
+    <text x="402" y="240">·  37 badges</text>
+    <text x="486" y="240">·  70 glossary terms</text>
+    <text x="610" y="240">·  45 tests passing</text>
+  </g>
+
+  <!-- mint glow dot top-right -->
+  <circle cx="1130" cy="38" r="4" fill="#97FCE4" filter="url(#glow)"/>
+</svg>

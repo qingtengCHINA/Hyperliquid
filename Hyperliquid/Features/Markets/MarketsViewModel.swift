@@ -41,7 +41,12 @@ final class MarketsViewModel: ObservableObject {
 
     var filteredMarkets: [PerpMarket] {
         guard case .loaded(let markets) = phase else { return [] }
-        let categoryFiltered = markets.filter { selectedCategory.includes($0) }
+        let categoryFiltered: [PerpMarket]
+        if selectedCategory == .favorites {
+            categoryFiltered = markets.filter { favoriteMarketIDs.contains($0.id) }
+        } else {
+            categoryFiltered = markets.filter { selectedCategory.includes($0) }
+        }
         let searched = applySearch(categoryFiltered)
         return searched.sorted { sort.compare($0, $1) }
     }
@@ -209,35 +214,49 @@ enum MarketSearchMode: String, CaseIterable, Identifiable {
 
 enum MarketCategory: String, CaseIterable, Identifiable {
     case all
+    case favorites
     case perps
     case spot
     case crypto
+    case indices
+    case ai
     case tradFi
+    case other
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .all: return "所有"
+        case .favorites: return "★ 收藏"
         case .perps: return "合约"
         case .spot: return "现货"
         case .crypto: return "加密货币"
+        case .indices: return "指数"
+        case .ai: return "AI"
         case .tradFi: return "传统金融"
+        case .other: return "其他"
         }
     }
 
     func includes(_ market: PerpMarket) -> Bool {
         switch self {
-        case .all:
+        case .all, .favorites:
             return true
         case .perps:
             return market.isPerp
         case .spot:
             return market.isSpot
         case .crypto:
-            return !market.isTraditionalFinance
+            return market.category == .crypto
+        case .indices:
+            return market.category == .indices
+        case .ai:
+            return market.category == .ai
         case .tradFi:
-            return market.isTraditionalFinance
+            return market.category == .tradFi
+        case .other:
+            return market.category == .other
         }
     }
 }
@@ -270,17 +289,6 @@ enum MarketSort: String, CaseIterable, Identifiable {
         case .change:
             return (lhs.dayChangeFraction ?? -.infinity) > (rhs.dayChangeFraction ?? -.infinity)
         }
-    }
-}
-
-private extension PerpMarket {
-    var isTraditionalFinance: Bool {
-        let exactSymbols: Set<String> = [
-            "AAPL", "AMZN", "COIN", "DIA", "EUR", "GLD", "GOOGL", "IBIT", "JPY",
-            "META", "MSTR", "MSFT", "NVDA", "PAXG", "QQQ", "SLV", "SPY", "TSLA",
-            "USO", "VIX"
-        ]
-        return exactSymbols.contains(baseSymbol.uppercased()) || exactSymbols.contains(displayName.uppercased())
     }
 }
 

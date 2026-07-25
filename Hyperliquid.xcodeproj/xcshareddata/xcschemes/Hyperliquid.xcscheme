@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
    LastUpgradeVersion = "2650"
-   version = "1.7">
+   version = "1.3">
    <BuildAction
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES">
@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "6C7E26512FE1A820000B7EFC"
-               BuildableName = "Hyperliquid.app"
+               BuildableName = "HyperExchange.app"
                BlueprintName = "Hyperliquid"
                ReferencedContainer = "container:Hyperliquid.xcodeproj">
             </BuildableReference>
@@ -41,15 +41,12 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
-      enableAddressSanitizer = "NO"
-      enableThreadSanitizer = "NO"
-      enableUBSanitizer = "NO"
-      enableMainThreadChecker = "NO">
+      disableMainThreadChecker = "YES">
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "6C7E26512FE1A820000B7EFC"
-            BuildableName = "Hyperliquid.app"
+            BuildableName = "HyperExchange.app"
             BlueprintName = "Hyperliquid"
             ReferencedContainer = "container:Hyperliquid.xcodeproj">
          </BuildableReference>
@@ -71,25 +68,20 @@
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      disableMainThreadChecker = "YES"
       launchStyle = "0"
       useCustomWorkingDirectory = "NO"
       ignoresPersistentStateOnLaunch = "YES"
       debugDocumentVersioning = "YES"
       debugServiceExtension = "internal"
       allowLocationSimulation = "YES"
-      enableAddressSanitizer = "NO"
-      enableThreadSanitizer = "NO"
-      enableUBSanitizer = "NO"
-      enableMainThreadChecker = "NO"
-      enableGPUValidationMode = "0"
-      queueDebuggingEnabled = "NO"
-      queueDebuggingEnableBacktraceRecording = "NO">
+      queueDebuggingEnabled = "No">
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "6C7E26512FE1A820000B7EFC"
-            BuildableName = "Hyperliquid.app"
+            BuildableName = "HyperExchange.app"
             BlueprintName = "Hyperliquid"
             ReferencedContainer = "container:Hyperliquid.xcodeproj">
          </BuildableReference>
@@ -106,7 +98,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "6C7E26512FE1A820000B7EFC"
-            BuildableName = "Hyperliquid.app"
+            BuildableName = "HyperExchange.app"
             BlueprintName = "Hyperliquid"
             ReferencedContainer = "container:Hyperliquid.xcodeproj">
          </BuildableReference>

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hyperliquid
+@testable import HyperExchange
 
 final class HyperliquidL1SigningTests: XCTestCase {
     func testActionHashMatchesOfficialPythonSDKVector() throws {

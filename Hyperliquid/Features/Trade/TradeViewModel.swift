@@ -20,15 +20,20 @@ final class TradeViewModel: ObservableObject {
     @Published var sizeText: String = ""
     @Published var slippageText: String = "1.0"
     @Published var reduceOnly = false
-    @Published var tif: TimeInForce = .gtc
+    @Published var leverage: Double = 5
+    @Published var marginMode: MarginMode = .cross
+    @Published var selectedInterval: CandleInterval = .fiveMinutes
     @Published private(set) var orderBook: OrderBook?
     @Published private(set) var bookStatus: LiveMarketStatus = .offline
+    @Published private(set) var candles: [Candle] = []
+    @Published private(set) var candleStatus: LiveMarketStatus = .offline
     @Published private(set) var isSubmitting = false
     @Published private(set) var submissionMessage: String?
 
     private let info: any HyperliquidInfoProviding
     private let webSocket: any HyperliquidWebSocketProviding
     private var bookTask: Task<Void, Never>?
+    private var candleTask: Task<Void, Never>?
 
     init(
         info: any HyperliquidInfoProviding = InfoService(),
@@ -45,7 +50,19 @@ final class TradeViewModel: ObservableObject {
 
     deinit {
         bookTask?.cancel()
+        candleTask?.cancel()
         webSocket.disconnect()
+    }
+
+    /// Market max leverage, clamped to at least 1.
+    var maxLeverageForSelectedMarket: Double {
+        max(1, Double(selectedMarket?.maxLeverage ?? 50))
+    }
+
+    /// Estimated initial margin for the current ticket (USDC notional / leverage).
+    var estimatedMargin: Double? {
+        guard let notional, notional > 0, leverage >= 1 else { return nil }
+        return notional / leverage
     }
 
     var sortedMarkets: [PerpMarket] {
@@ -59,6 +76,10 @@ final class TradeViewModel: ObservableObject {
 
     var parsedLimitPrice: Double? {
         parseDecimal(priceText)
+    }
+
+    var parsedTriggerPrice: Double? {
+        parseDecimal(triggerPriceText)
     }
 
     var parsedSize: Double? {
@@ -78,30 +99,40 @@ final class TradeViewModel: ObservableObject {
             let multiplier = side == .buy ? 1 + slippage / 100 : 1 - slippage / 100
             return (selectedMarket.markPrice ?? 0) * multiplier
         case .takeProfit, .stopLoss:
-            return parsedLimitPrice
+            return parsedTriggerPrice
         }
     }
 
+    /// Order value in USDC — the user enters the USDC amount they want to trade.
     var notional: Double? {
-        guard let effectivePrice, let parsedSize else { return nil }
-        return effectivePrice * parsedSize
+        parsedSize
+    }
+
+    /// Base-asset size (e.g. BTC) derived from the entered USDC amount and price.
+    /// This is what the engine actually books against live market data.
+    var baseSize: Double? {
+        guard let usdc = parsedSize, usdc > 0,
+              let price = effectivePrice, price > 0 else { return nil }
+        return usdc / price
     }
 
     var validationIssue: String? {
-        guard let selectedMarket else { return "Choose a market." }
-        guard let size = parsedSize, size > 0 else { return "Enter an order size greater than 0." }
+        guard selectedMarket != nil else { return "Choose a market." }
 
         switch orderKind {
         case .limit:
+            guard let usdc = parsedSize, usdc > 0 else { return "Enter an order amount greater than 0." }
             guard let price = parsedLimitPrice, price > 0 else {
                 return "Enter a limit price greater than 0."
             }
         case .market:
-            guard selectedMarket.markPrice != nil else {
+            guard let usdc = parsedSize, usdc > 0 else { return "Enter an order amount greater than 0." }
+            guard selectedMarket?.markPrice != nil else {
                 return "Market orders need a live mark price."
             }
         case .takeProfit, .stopLoss:
-            guard let triggerPrice = parsedLimitPrice, triggerPrice > 0 else {
+            // SL/TP attach to an open position — only a trigger price is required.
+            guard let triggerPrice = parsedTriggerPrice, triggerPrice > 0 else {
                 return "Enter a trigger price greater than 0."
             }
         }
@@ -119,7 +150,9 @@ final class TradeViewModel: ObservableObject {
                 selectedCoin = first.coin
                 prefillLimitPrice(force: true)
             }
+            clampLeverageToMarket()
             await reloadOrderBook()
+            await reloadCandles()
         } catch is CancellationError {
             phase = .idle
         } catch let error as URLError where error.code == .cancelled {
@@ -131,7 +164,23 @@ final class TradeViewModel: ObservableObject {
 
     func selectedMarketDidChange() {
         prefillLimitPrice()
-        Task { await reloadOrderBook() }
+        clampLeverageToMarket()
+        Task {
+            await reloadOrderBook()
+            await reloadCandles()
+        }
+    }
+
+    func setInterval(_ interval: CandleInterval) {
+        guard selectedInterval != interval else { return }
+        selectedInterval = interval
+        Task { await reloadCandles() }
+    }
+
+    func clampLeverageToMarket() {
+        let maxLev = maxLeverageForSelectedMarket
+        if leverage > maxLev { leverage = maxLev }
+        if leverage < 1 { leverage = 1 }
     }
 
     func reloadOrderBook() async {
@@ -145,6 +194,24 @@ final class TradeViewModel: ObservableObject {
         }
     }
 
+    func reloadCandles() async {
+        guard let selectedMarket else { return }
+        candleTask?.cancel()
+        candleStatus = .connecting
+        do {
+            let loaded = try await info.fetchCandles(coin: selectedMarket.coin, interval: selectedInterval)
+            guard !Task.isCancelled else { return }
+            candles = loaded
+            candleStatus = .live
+        } catch is CancellationError {
+            return
+        } catch let error as URLError where error.code == .cancelled {
+            return
+        } catch {
+            candleStatus = .offline
+        }
+    }
+
     func prefillLimitPrice(force: Bool = false) {
         guard force || priceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         guard let price = selectedMarket?.markPrice else { return }
@@ -153,10 +220,7 @@ final class TradeViewModel: ObservableObject {
 
     func submitVirtual(engine: VirtualTradingEngine) {
         submissionMessage = nil
-        guard validationIssue == nil,
-              let selectedMarket,
-              let size = parsedSize
-        else {
+        guard validationIssue == nil, let selectedMarket else {
             submissionMessage = validationIssue ?? "Complete the order ticket first."
             return
         }
@@ -166,6 +230,10 @@ final class TradeViewModel: ObservableObject {
 
         switch orderKind {
         case .market:
+            guard let size = baseSize else {
+                submissionMessage = "Enter an order amount greater than 0."
+                return
+            }
             guard let price = selectedMarket.markPrice ?? selectedMarket.midPrice else {
                 submissionMessage = "No live price available."
                 return
@@ -176,15 +244,21 @@ final class TradeViewModel: ObservableObject {
                 isBuy: side == .buy,
                 size: size,
                 currentPrice: price,
+                leverage: leverage,
+                marginMode: marginMode,
                 reduceOnly: reduceOnly
             )
             if ok {
-                submissionMessage = "Virtual \(side.title) order filled at \(price.formatted(.number.precision(.significantDigits(2...7))))"
+                submissionMessage = "Virtual \(side.title) \(String(format: "%.0f", leverage))x \(marginMode.title) @ \(price.formatted(.number.precision(.significantDigits(2...7))))"
             } else {
                 submissionMessage = engine.errorMessage ?? "Order failed."
             }
 
         case .limit:
+            guard let size = baseSize else {
+                submissionMessage = "Enter an order amount greater than 0."
+                return
+            }
             guard let price = parsedLimitPrice else {
                 submissionMessage = "Enter a limit price."
                 return
@@ -195,6 +269,8 @@ final class TradeViewModel: ObservableObject {
                 isBuy: side == .buy,
                 limitPrice: price,
                 size: size,
+                leverage: leverage,
+                marginMode: marginMode,
                 reduceOnly: reduceOnly
             )
             if ok {
@@ -204,22 +280,24 @@ final class TradeViewModel: ObservableObject {
             }
 
         case .takeProfit, .stopLoss:
-            guard let triggerPrice = parsedLimitPrice else {
+            guard let triggerPrice = parsedTriggerPrice else {
                 submissionMessage = "Enter a trigger price."
                 return
             }
-            let ok = engine.placeLimitOrder(
-                coin: selectedMarket.coin,
-                assetID: selectedMarket.assetID,
-                isBuy: side == .buy,
-                limitPrice: triggerPrice,
-                size: size,
-                reduceOnly: true
-            )
-            if ok {
-                submissionMessage = "\(orderKind.title) order placed at trigger \(triggerPrice.formatted(.number.precision(.significantDigits(2...7))))"
+            guard engine.position(for: selectedMarket.coin) != nil else {
+                submissionMessage = "先开仓，再设置止损/止盈。"
+                return
+            }
+            let ok: Bool
+            if orderKind == .stopLoss {
+                ok = engine.setStopLoss(coin: selectedMarket.coin, price: triggerPrice)
             } else {
-                submissionMessage = engine.errorMessage ?? "Order failed."
+                ok = engine.setTakeProfit(coin: selectedMarket.coin, price: triggerPrice)
+            }
+            if ok {
+                submissionMessage = "\(orderKind.title) 已设置，触发价 \(triggerPrice.formatted(.number.precision(.significantDigits(2...7))))"
+            } else {
+                submissionMessage = engine.errorMessage ?? "设置失败。"
             }
         }
     }

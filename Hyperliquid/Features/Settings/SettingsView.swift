@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("hl_environment") private var environmentRaw = HyperliquidEnvironment.mainnet.rawValue
     @AppStorage("hl_starting_balance") private var startingBalanceText = "10000"
+    @AppStorage("hl_onboarding_seen") private var onboardingSeen = true
     @State private var showAbout = false
 
     var body: some View {
@@ -20,6 +21,7 @@ struct SettingsView: View {
                     settingsHeader
                     networkSection
                     virtualAccountSection
+                    learnSection
                     aboutSection
                 }
                 .padding(HLSpacing.md)
@@ -89,6 +91,23 @@ struct SettingsView: View {
     private var virtualAccountSection: some View {
         settingsPanel(title: "虚拟账户") {
             HLMetricRow(title: "说明", value: "所有交易均为模拟，不涉及真实资金。")
+            HLMetricRow(title: "默认起始资金", value: "$\(startingBalanceText)")
+            Button("重新查看新手引导") {
+                onboardingSeen = false
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(HLColor.mint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+
+    private var learnSection: some View {
+        HLSettingsSection(title: "学习") {
+            Text("建议顺序：入门 → 合约 → 风险 → 实战。完成小测验后会记录进度。")
+                .font(.system(size: 13))
+                .foregroundStyle(HLColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

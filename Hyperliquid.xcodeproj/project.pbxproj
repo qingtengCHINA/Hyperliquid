@@ -23,7 +23,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		6C7E26522FE1A820000B7EFC /* Hyperliquid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hyperliquid.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6C7E26522FE1A820000B7EFC /* Hyperliquid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = Hyperliquid.app; path = HyperExchange.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C7E27002FE20000000B7EFC /* HyperliquidTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HyperliquidTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -342,30 +342,30 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-					CODE_SIGN_STYLE = Automatic;
-					CURRENT_PROJECT_VERSION = 1;
-					DEVELOPMENT_TEAM = 2UYA2Z7QQP;
-					ENABLE_DEBUG_DYLIB = NO;
-					ENABLE_PREVIEWS = NO;
-					GENERATE_INFOPLIST_FILE = YES;
-					INFOPLIST_KEY_CFBundleDisplayName = Hyper;
-					INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-					INFOPLIST_KEY_HLWalletConnectProjectID = "$(HL_WALLETCONNECT_PROJECT_ID)";
-					INFOPLIST_KEY_NSFaceIDUsageDescription = "Hyper uses Face ID to confirm every signed trading action before sending it to Hyperliquid.";
-					INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2UYA2Z7QQP;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HL_WALLETCONNECT_PROJECT_ID = "";
+				INFOPLIST_KEY_CFBundleDisplayName = HyperExchange;
+				INFOPLIST_KEY_HLWalletConnectProjectID = "$(HL_WALLETCONNECT_PROJECT_ID)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Hyper uses Face ID to confirm every signed trading action before sending it to Hyperliquid.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				HL_WALLETCONNECT_PROJECT_ID = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = QingTengSTUDIO.Hyperliquid;
-				PRODUCT_NAME = "HyperExchange";
+				PRODUCT_NAME = HyperExchange;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -381,30 +381,30 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-					CODE_SIGN_STYLE = Automatic;
-					CURRENT_PROJECT_VERSION = 1;
-					DEVELOPMENT_TEAM = 2UYA2Z7QQP;
-					ENABLE_DEBUG_DYLIB = NO;
-					ENABLE_PREVIEWS = NO;
-					GENERATE_INFOPLIST_FILE = YES;
-					INFOPLIST_KEY_CFBundleDisplayName = Hyper;
-					INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-					INFOPLIST_KEY_HLWalletConnectProjectID = "$(HL_WALLETCONNECT_PROJECT_ID)";
-					INFOPLIST_KEY_NSFaceIDUsageDescription = "Hyper uses Face ID to confirm every signed trading action before sending it to Hyperliquid.";
-					INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2UYA2Z7QQP;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HL_WALLETCONNECT_PROJECT_ID = "";
+				INFOPLIST_KEY_CFBundleDisplayName = HyperExchange;
+				INFOPLIST_KEY_HLWalletConnectProjectID = "$(HL_WALLETCONNECT_PROJECT_ID)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Hyper uses Face ID to confirm every signed trading action before sending it to Hyperliquid.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				HL_WALLETCONNECT_PROJECT_ID = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = QingTengSTUDIO.Hyperliquid;
-				PRODUCT_NAME = "HyperExchange";
+				PRODUCT_NAME = HyperExchange;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -431,13 +431,13 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = QingTengSTUDIO.HyperliquidTests;
-				PRODUCT_NAME = "HyperExchange";
+				PRODUCT_NAME = HyperliquidTests;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hyperliquid.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hyperliquid";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HyperExchange.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HyperExchange";
 			};
 			name = Debug;
 		};
@@ -457,13 +457,13 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = QingTengSTUDIO.HyperliquidTests;
-				PRODUCT_NAME = "HyperExchange";
+				PRODUCT_NAME = HyperliquidTests;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hyperliquid.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hyperliquid";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HyperExchange.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HyperExchange";
 			};
 			name = Release;
 		};

@@ -12,6 +12,7 @@ nonisolated protocol HyperliquidInfoProviding: AnyObject {
     func fetchMarkets() async throws -> [PerpMarket]
     func fetchPerpMarkets() async throws -> [PerpMarket]
     func fetchSpotMarkets() async throws -> [PerpMarket]
+    func fetchPerpCategories() async throws -> [String: String]
     func fetchAllMids() async throws -> [String: Double]
     func fetchOrderBook(coin: String) async throws -> OrderBook
     func fetchCandles(coin: String, interval: CandleInterval, endTime: Date) async throws -> [Candle]
